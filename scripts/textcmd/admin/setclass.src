@@ -1,3 +1,4 @@
+// Synopsis: Assign a class and class level to a targeted player
 use uo;
 use os;
 use polsys;
@@ -15,6 +16,9 @@ program textcmd_class(who, lvl)
 	SendSysMessage(who, "Who do you want to make spec "+lvl+"?");
 	var targ := Target( who );
 	if( !targ )
+		return;
+	elseif( !targ.acctname )
+		SendSysMessage(who, "You must target a player.");
 		return;
 	endif
 

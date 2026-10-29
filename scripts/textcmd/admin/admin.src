@@ -1,3 +1,4 @@
+// Synopsis: Open the admin command panel gump
 // command .admin	started June 19, 2000
 // Zulu (zulu@zuluhotel.com)
 // last updated June 25, 2000
@@ -12,6 +13,7 @@ include "include/findcity";
 include ":gumps:gumps_ex";
 include ":gumps:yesno";
 include "include/constants/locations";
+include ":admin:include/adminpanel";
 
 var layout := {
 "page 0",
@@ -326,6 +328,7 @@ program textcmd_testgump( who )
 		endfor
 
 		acc.setprop( "Notes" , note );
+		RecordAccountNote( acc, note, ADMINPANEL_INITIATOR_STAFF );
 
 		return;
 
@@ -399,7 +402,7 @@ program textcmd_testgump( who )
 		if( !client.dead )
 			RevokePrivilege( client, "invul" );
 			SetObjProperty( client , "guardkill" , 1 );
-			ApplyRawDamage( client , GetMaxHP(client) + 3 );
+			client.kill();
 			SendSysMessage( who , playername + " has been killed!" );
 		else
 			SendSysMessage( who , playername + " was dead already!" );
@@ -483,6 +486,7 @@ var abv:=getobjproperty(who,"abv"),result:=find(who.name," ["+abv+"]",1),name:=w
 
 result:=result-1;
 name:=name[1,result];
+RecordCharacterNameChange(who,name,ADMINPANEL_INITIATOR_STAFF);
 who.name:=name;
 endfunction
 

@@ -45,9 +45,7 @@ if( me.name["<random>"] )
 endif
 
 program Minstrel()
-    if (!InitTownBounds())
-        return;
-    endif
+    drop_anchor(me);
 
     EnableEvents( SYSEVENT_SPEECH + SYSEVENT_ENGAGED + SYSEVENT_DISENGAGED + SYSEVENT_DAMAGED, HALT_THRESHOLD);
     EnableEvents( SYSEVENT_ENTEREDAREA + SYSEVENT_LEFTAREA, HALT_THRESHOLD );
@@ -64,7 +62,9 @@ program Minstrel()
     var ev;
     var next_wander := ReadGameClock() + RandomDice( 2, 50, 120 );
     while (1)
-        WanderWithinTown();
+        TryOpenNearbyNpcDoors();
+        StepCivilianThroughDoorIfNeeded();
+        Wander();
         ev := os::wait_for_event( 120 );
         case (ev.type)
             SYSEVENT_SPEECH:
@@ -75,11 +75,15 @@ program Minstrel()
                 endif
             SYSEVENT_ENGAGED:
                 SayRandomFromArray(ENGAGED_SAYINGS);
-                RunFromOpponent( ev.source, HALT_THRESHOLD );
+                if (!RunFromOpponent( ev.source, HALT_THRESHOLD ))
+                    return;
+                endif
             SYSEVENT_DAMAGED:
                 SayRandomFromArray(DAMAGED_SAYINGS);
                 if (ev.source)
-                    RunFromOpponent( ev.source, HALT_THRESHOLD );
+                    if (!RunFromOpponent( ev.source, HALT_THRESHOLD ))
+                        return;
+                    endif
                 else
                     say( "What evil thou art!" );
                 endif
@@ -89,7 +93,9 @@ program Minstrel()
                 say("Fare thee well!");
         endcase
         if (ReadGameClock() >= next_wander)
-            WanderWithinTown();
+            TryOpenNearbyNpcDoors();
+            StepCivilianThroughDoorIfNeeded();
+            Wander();
             next_wander := ReadGameClock() + RandomDice( 2, 50, 120 );
         endif
     endwhile

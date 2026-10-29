@@ -9,6 +9,7 @@ include "include/client";
 include "include/spelldata";
 include "include/classes";
 include "include/random";
+include ":admin:include/adminpanel";
 
 
 function AddToPersistedMods( byref allmods , byref mmod )
@@ -132,8 +133,10 @@ function TempModConflicts( existing_mod , incoming_mod )
 		return 1;
 	endif
 
-	// One of: str/dex/int at a time.
-	if( TempModIsSingleStat(existing_mod) && TempModIsSingleStat(incoming_mod) )
+	// Same-attribute stat mods conflict with each other, but different stat mods can coexist.
+	if( (TempModTouchesStrength(existing_mod) && TempModTouchesStrength(incoming_mod)) ||
+		(TempModTouchesDexterity(existing_mod) && TempModTouchesDexterity(incoming_mod)) ||
+		(TempModTouchesIntelligence(existing_mod) && TempModTouchesIntelligence(incoming_mod)) )
 		return 1;
 	endif
 
@@ -407,6 +410,7 @@ function SetPoison( who , plvl , msg := 0, caster := 0, shuriken := 0)
 
 	if(caster)
 		SetObjProperty(who, "PoisonedBy", caster.name);
+		RecordCharacterPoisoning(who, CStr(caster.name), plvl);
 	endif
 
 	var parms := {};

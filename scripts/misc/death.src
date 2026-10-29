@@ -15,12 +15,18 @@ include "include/managers";
 include ":shilhook:shilcombat";
 include ":champspawns:death";
 include ":lootlottery:lootlottery";
+include "util/bank";	// FindBankBox - Warrior for Hire heart to an offline owner
+include ":warriorforhire:include/wfhcommon";	// WFH_MAX_DEATHS, EscrowWarriorForHireGear
 
 program npcdeath(corpse)
 
 
-	if((GetObjProperty(corpse, "SpawnPoint")))
-		var spawnpoint := SystemFindObjectBySerial(GetObjProperty(corpse, "SpawnPoint"));
+	var spawnpoint_serial := GetObjProperty(corpse, "SpawnPoint");
+	if (spawnpoint_serial == error)
+		spawnpoint_serial := 0;
+	endif
+	if(spawnpoint_serial)
+		var spawnpoint := SystemFindObjectBySerial(spawnpoint_serial);
 		if (GetObjProperty(corpse, "GateOnDeath") || GetObjProperty(spawnpoint, "GateOnDeath"))
 			Start_Script("misc/deathgate", {corpse, spawnpoint});
 		endif
@@ -89,15 +95,57 @@ program npcdeath(corpse)
     MoveBackpackToCorpse( corpse );
 	var heart;
 	var resnum;
-	if (GetObjProperty(corpse,"WarriorForHire") and GetObjProperty(corpse,"npctemplate") == "warriorforhire")
+	// Warrior for Hire heart - Patch 1.1.4: ten revivals instead of three, by heart or by the High
+	// Priest's WFHBackup memory (each spends one of the ten), the heart reaches an offline owner's
+	// bank box, and a warrior its owner gave up drops neither.
+	if (GetObjProperty(corpse,"WarriorForHire") and GetObjProperty(corpse,"npctemplate") == "warriorforhire" and !GetObjProperty(corpse,"AbandonedByOwner"))
 		resnum := GetObjProperty(corpse,"resnum");
 		if (!resnum)
 			resnum := 0;
 		endif
 		resnum := resnum + 1;
-		if (resnum < 4 and GetObjProperty(corpse,"master") != 0) 
+		var mastersrl := GetObjProperty(corpse,"master");
+		if (mastersrl == error)
+			mastersrl := 0;
+		endif
+		var masterobj := 0;
+		var masteronline := 0;
+		if (mastersrl)
+			masterobj := SystemFindObjectBySerial(mastersrl);
+			if (masterobj)
+				masteronline := 1;
+			else
+				masterobj := SystemFindObjectBySerial(mastersrl, SYSFIND_SEARCH_OFFLINE_MOBILES);
+			endif
+		endif
+
+		var wfhskills := GetObjProperty(corpse,"Skills");
+		if (!wfhskills)
+			wfhskills := dictionary;
+		endif
+
+		// Deaths 1-10 can be revived once, by the heart or by the High Priest's memory of this
+		// death; both are stamped with the corpse serial so only this death's heart matches the
+		// memory (IsCurrentWfhHeart) and either revival spends both. The eleventh death is final.
+		if (resnum > WFH_MAX_DEATHS)
+			if (masterobj)
+				EraseObjProperty(masterobj, "WFHBackup");
+				SendSysMessage(masterobj, GetObjProperty(corpse,"Name")+" has fallen for the last time. Neither heart nor priest can bring them back.");
+			endif
+		elseif (masterobj)
+			var backup := dictionary;
+			backup.insert("Str", GetObjProperty(corpse,"Str"));
+			backup.insert("Int", GetObjProperty(corpse,"Int"));
+			backup.insert("Dex", GetObjProperty(corpse,"Dex"));
+			backup.insert("Name", GetObjProperty(corpse,"Name"));
+			backup.insert("Sex", GetObjProperty(corpse,"Sex"));
+			backup.insert("resnum", resnum);
+			backup.insert("Skills", wfhskills);
+			backup.insert("WFHDeathId", corpse.serial);
+			SetObjProperty(masterobj, "WFHBackup", backup);
+
 			heart := CreateItemAtLocation(corpse.x,corpse.y,corpse.z,0x1CED,1,corpse.realm);
-			heart.newbie := 1;	
+			heart.newbie := 1;
 			heart.color := 1172;
 			heart.usescript := "";
 			heart.name := "The Heart of "+GetObjProperty(corpse,"Name");
@@ -107,17 +155,27 @@ program npcdeath(corpse)
 			SetObjProperty(heart,"Name",GetObjProperty(corpse,"Name"));
 			SetObjProperty(heart,"resnum",resnum);
 			SetObjProperty(heart,"Sex",GetObjProperty(corpse,"Sex"));
-			SetObjProperty(heart,"master",GetObjProperty(corpse,"master"));
-			MoveItemToContainer(heart,SystemFindObjectBySerial(GetObjProperty(corpse,"master")).backpack);
-			SendSysMessage(SystemFindObjectBySerial(GetObjProperty(corpse,"master")), heart.name+" has been placed in your backpack.");
-		else
-			SendSysMessage(SystemFindObjectBySerial(GetObjProperty(corpse,"master")), GetObjProperty(corpse,"Name")+"'s heart has disintegrated and could not be recovered.");
+			SetObjProperty(heart,"master",mastersrl);
+			SetObjProperty(heart,"Skills",wfhskills);
+			SetObjProperty(heart,"WFHDeathId",corpse.serial);
+
+			if (masteronline)
+				MoveItemToContainer(heart, masterobj.backpack);
+				SendSysMessage(masterobj, heart.name+" has been placed in your backpack.");
+			else
+				// Not util/bank's FindBankBox(): that one sleeps up to a second and this block runs
+				// inside npcdeath's set_critical section, which would stall every script.
+				var bankbox := FindBankBoxNoSleep(masterobj);
+				if (bankbox)
+					MoveItemToContainer(heart, bankbox);
+				endif
+			endif
 		endif
-		
-		if(IsInSafeArea(corpse))
+
+		if(IsInSafeArea(corpse) and masterobj)
 			foreach item in EnumerateItemsInContainer( corpse )
 				if (item.container.serial == corpse.serial)
-					MoveItemToContainer( item, SystemFindObjectBySerial(GetObjProperty(corpse,"master")).backpack );
+					MoveItemToContainer( item, masterobj.backpack );
 				endif
 			endforeach
 		endif
@@ -153,6 +211,10 @@ program npcdeath(corpse)
 	endif
 	
 	if ( guardkill || summoned )
+		// A Warrior for Hire released or given up by its owner (AbandonWarrior) or killed by the
+		// guards is guardkilled, so its corpse never reaches corpsedecay.src's escrow: file the
+		// gear now, before the corpse goes.
+		EscrowWarriorForHireGear(corpse);
 		zapstorageareas(corpse);
 		return DestroyItem(corpse);
 	endif
@@ -175,9 +237,16 @@ program npcdeath(corpse)
 	if( GetObjProperty( corpse, "noloot") )
 		foreach item in EnumerateItemsInContainer( corpse )
 			if( item.container == corpse )
+				if( GetObjProperty( corpse, "RiseLootTransfer" ) and GetObjProperty( item, "KeepOnNoLootDeath" ) )
+					EraseObjProperty( item, "KeepOnNoLootDeath" );
+					continue;
+				endif
 				DestroyItem(item);
 			endif
 		endforeach
+		if( GetObjProperty( corpse, "RiseLootTransfer" ) )
+			EraseObjProperty( corpse, "RiseLootTransfer" );
+		endif
 	else
 		MakeLoot(corpse);
 		RegisterNPC(corpse);
@@ -202,8 +271,12 @@ endprogram
 
 function RegisterNPC(corpse)
 	var killer;
-	if(GetObjProperty(corpse, "KilledBySerial"))
-		killer := SystemFindObjectBySerial(GetObjProperty(corpse, "KilledBySerial"),SYSFIND_SEARCH_OFFLINE_MOBILES );
+	var killerserial := GetObjProperty(corpse, "KilledBySerial");
+	if (killerserial == error)
+		killerserial := 0;
+	endif
+	if(killerserial)
+		killer := SystemFindObjectBySerial(killerserial,SYSFIND_SEARCH_OFFLINE_MOBILES );
 	endif
 
 	// Only record npcs killed by players
@@ -252,5 +325,23 @@ function zapstorageareas(me)
 
 	storage := FindStorageArea( "Tamed Storage" );
 	DestroyRootItemInStorageArea( storage, "Bankbox  " + HEX(myserial));
+
+endfunction
+
+
+// The World Bank box for a character, created if missing, without the random sleep that
+// util/bank's FindBankBox() carries (this file calls it under set_critical).
+function FindBankBoxNoSleep( character )
+
+	var worldbank := OpenWorldBank();
+	if (!worldbank)
+		return 0;
+	endif
+	var bank_obj_name := "Bankbox of " + character.serial;
+	var bankbox := FindRootItemInStorageArea( worldbank, bank_obj_name );
+	if (!bankbox)
+		bankbox := CreateRootItemInStorageArea( worldbank, bank_obj_name, UOBJ_BANKBOX );
+	endif
+	return bankbox;
 
 endfunction

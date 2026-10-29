@@ -1,3 +1,4 @@
+// Synopsis: Open or interact with your Omega Cache storage container
 // cache.src — .cache command
 //
 // .cache                    — opens the Omega Cache gump (same as double-clicking)
@@ -79,7 +80,7 @@ program textcmd_cache(who, text)
 		endif
 
 		var key := BuildItemKey(tgt);
-		DoWithdraw(who, df, key, amount, who.backpack);
+		DoWithdraw(who, df, key, amount, who.backpack, access);
 
 	elseif(text == "list")
 		DoListCategories(who, df);

@@ -71,23 +71,24 @@ include "include/eventid";
 //  Returns: 1 if distance is already 10, 0 if movement was attempted.
 //
 /////////////////////////////////////////////////////////////////////////////
-function FleeOpenDistance( opponent )
+function FleeOpenDistance( opponent, halt_threshold )
         var me := Self();
-        case (Distance( me, opponent ))
-                10:
-                        return 1;
-                default:
-                        TryOpenNearbyNpcDoors();
-                        RunAwayFrom( opponent );
-                        return 0;
-        endcase
+        if (Distance( me, opponent ) >= halt_threshold)
+                return 1;
+        endif
+
+        TryOpenNearbyNpcDoors();
+        StepCivilianThroughDoorIfNeeded();
+        RunAwayFrom( opponent );
+        return 0;
 endfunction
 
 /////////////////////////////////////////////////////////////////////////////
 //
 //  RunFromOpponent - shared flee loop used by civilian NPCs.
-//  Enforces town bounds during the flee; jails/kills if chased out of town.
 //  Responds to "hold" keyword, DISENGAGED, and damage events.
+//  Returns 1 when the flee ends (opponent died/disengaged/held). The return
+//  value is kept so existing callers' checks still compile.
 //
 /////////////////////////////////////////////////////////////////////////////
 function RunFromOpponent( opponent, HALT_THRESHOLD )
@@ -97,11 +98,10 @@ function RunFromOpponent( opponent, HALT_THRESHOLD )
         var waittime;
   outer:
 	while (opponent and !opponent.dead)
-		if (!EnforceTownBounds(1))
-			break outer;
+		waittime := FleeOpenDistance( opponent, HALT_THRESHOLD ) * 15;
+		if (!waittime)
+			waittime := 1;
 		endif
-
-		waittime := FleeOpenDistance( opponent ) * 15;
 
 		var ev := wait_for_event( waittime );
 		case (ev.type)
@@ -139,6 +139,7 @@ function RunFromOpponent( opponent, HALT_THRESHOLD )
 
         EnableEvents( SYSEVENT_ENTEREDAREA + SYSEVENT_LEFTAREA, HALT_THRESHOLD );
         SetWarMode( 0 );
+        return 1;
 endfunction
 
 /////////////////////////////////////////////////////////////////////////////

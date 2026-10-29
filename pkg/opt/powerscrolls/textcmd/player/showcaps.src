@@ -1,3 +1,4 @@
+// Synopsis: Display your current skill and stat cap values
 use uo;
 use os;
 
@@ -68,7 +69,10 @@ program skillwindow( who )
 		endif   
 
 
-		var level := GetObjProperty(who, classe);
+		var level := 0;
+		if (classe)
+			level := GetObjProperty(who, classe);
+		endif
 
 		if (level)
 			GFTextLine(gump, 450, 30, 2820, classe +": "+level);

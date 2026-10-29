@@ -1,19 +1,131 @@
+// Synopsis: Repair or reset a targeted town stone
 use uo;
+use datafile;
+
+const TOWNSTONE_DATAFILE := ":townstone:townstone_data";
 
 program textcmd_fixstone( who )
 
-Sendsysmessage( who , "Select townstone to clear." );
-var stone := Target( who );
+    Sendsysmessage( who , "Select townstone to clear." );
+    var stone := Target( who );
+    if(!stone)
+        SendSysMessage(who, "Cancelled.");
+        return;
+    endif
 
-eraseobjproperty (stone,"mayor");
-eraseobjproperty (stone,"mayorserial");
-eraseobjproperty (stone,"pleibicito");
-eraseobjproperty (stone,"mayorserial");
-eraseobjproperty (stone,"Pleibicito_Result");
-eraseobjproperty (stone,"timer");
-eraseobjproperty (stone,"populacao");
-eraseobjproperty (stone,"votepercent");
-eraseobjproperty (stone,"votos");
-setobjproperty (stone,"eleicao",1);
+    if(stone.objtype != 0xa320)
+        SendSysMessage(who, "That target is not a valid town stone.");
+        return;
+    endif
+
+    var town_id := CInt(GetObjProperty(stone, "town"));
+    if(!town_id)
+        SendSysMessage(who, "That target is not a valid town stone.");
+        return;
+    endif
+
+    eraseobjproperty (stone,"mayor");
+    eraseobjproperty (stone,"mayorserial");
+    eraseobjproperty (stone,"pleibicito");
+    eraseobjproperty (stone,"Pleibicito_Result");
+    eraseobjproperty (stone,"timer");
+    eraseobjproperty (stone,"nextcitizenelection");
+    eraseobjproperty (stone,"populacao");
+    eraseobjproperty (stone,"votepercent");
+    eraseobjproperty (stone,"votos");
+    setobjproperty (stone,"candidatos",{});
+    setobjproperty (stone,"eleicao",0);
+    SyncTownstoneState(stone);
 
 endprogram
+
+
+function OpenTownstoneDataFile()
+    var df := OpenDataFile(TOWNSTONE_DATAFILE);
+    if(!df)
+        CreateDataFile(TOWNSTONE_DATAFILE, flags := DF_KEYTYPE_STRING);
+        df := OpenDataFile(TOWNSTONE_DATAFILE);
+    endif
+    return df;
+endfunction
+
+
+function SyncTownstoneState(stone)
+    if(!stone)
+        return;
+    endif
+
+    var town_id := CInt(GetObjProperty(stone, "town"));
+    if(!town_id)
+        return;
+    endif
+
+    var town_list := GetGlobalProperty("townlist");
+    var region_name := "";
+    if(town_list and town_list[town_id])
+        region_name := CStr(town_list[town_id]);
+    endif
+    if(!region_name)
+        region_name := CStr(GetObjProperty(stone, "regionname"));
+    endif
+    if(!region_name)
+        return;
+    endif
+
+    var df := OpenTownstoneDataFile();
+    if(!df)
+        return;
+    endif
+
+    var elem := df.FindElement(region_name);
+    if(!elem)
+        elem := df.CreateElement(region_name);
+    endif
+    if(!elem)
+        UnloadDataFile(TOWNSTONE_DATAFILE);
+        return;
+    endif
+
+    var gold := CInt(elem.GetProp("gold"));
+    if(gold < 0)
+        gold := 0;
+    endif
+
+    var mayor_state := GetObjProperty(stone, "mayor");
+    if(!mayor_state)
+        mayor_state := "No mayor";
+    endif
+
+    var candidatos_state := GetObjProperty(stone, "candidatos");
+    if(!candidatos_state)
+        candidatos_state := {};
+    endif
+
+    var pleibicito_result_state := GetObjProperty(stone, "Pleibicito_Result");
+    if(!pleibicito_result_state)
+        pleibicito_result_state := {};
+    endif
+
+    var citizen_state := GetObjProperty(stone, "citizen");
+    if(!citizen_state)
+        citizen_state := {};
+    endif
+
+    elem.SetProp("gold", gold);
+    elem.SetProp("town_id", town_id);
+    elem.SetProp("stone_serial", stone.serial);
+    elem.SetProp("mayor", mayor_state);
+    elem.SetProp("mayorserial", CInt(GetObjProperty(stone, "mayorserial")));
+    elem.SetProp("populacao", CInt(GetObjProperty(stone, "populacao")));
+    elem.SetProp("eleicao", CInt(GetObjProperty(stone, "eleicao")));
+    elem.SetProp("pleibicito", CInt(GetObjProperty(stone, "pleibicito")));
+    elem.SetProp("candidatos", candidatos_state);
+    elem.SetProp("votos", CInt(GetObjProperty(stone, "votos")));
+    elem.SetProp("votepercent", CInt(GetObjProperty(stone, "votepercent")));
+    elem.SetProp("timer", CInt(GetObjProperty(stone, "timer")));
+    elem.SetProp("Pleibicito_Result", pleibicito_result_state);
+    elem.SetProp("nextcitizenelection", CInt(GetObjProperty(stone, "nextcitizenelection")));
+    elem.SetProp("citizen", citizen_state);
+
+    UnloadDataFile(TOWNSTONE_DATAFILE);
+endfunction

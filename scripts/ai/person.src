@@ -32,10 +32,7 @@ const HALT_THRESHOLD := 2; // how close before he barks?
 program Person()
     
     var me := Self();
-    //drop_anchor(me);
-    if (!InitTownBounds())
-        return;
-    endif
+    drop_anchor(me);
 
     DressMe(me);
 
@@ -53,10 +50,14 @@ program Person()
     SetWarMode( 0 );
     set_priority(10);
 
+    // Start movement right away so newly spawned townsfolk do not stand idle.
+    TryOpenNearbyNpcDoors();
+    StepCivilianThroughDoorIfNeeded();
+    Wander();
+
     var ev;
     var next_wander := ReadGameClock() + RandomDice( 2, 50, 120 );
     while (1)
-        WanderWithinTown();
         ev := os::wait_for_event( 120 );
         case (ev.type)
             SYSEVENT_SPEECH:
@@ -66,11 +67,15 @@ program Person()
                endif
             SYSEVENT_ENGAGED:
                 SayRandomFromArray(ENGAGED_SAYINGS);
-                RunFromOpponent( ev.source, HALT_THRESHOLD );
+                if (!RunFromOpponent( ev.source, HALT_THRESHOLD ))
+                    return;
+                endif
             SYSEVENT_DAMAGED:
                 SayRandomFromArray(DAMAGED_SAYINGS);
                 if (ev.source)
-                    RunFromOpponent( ev.source, HALT_THRESHOLD );
+                    if (!RunFromOpponent( ev.source, HALT_THRESHOLD ))
+                        return;
+                    endif
                 else
                     say( "What sinister force is this!" );
                 endif
@@ -78,7 +83,9 @@ program Person()
                 SayRandomFromArray(DISENGAGED_SAYINGS);
         endcase
         if (ReadGameClock() >= next_wander)
-            WanderWithinTown();
+            TryOpenNearbyNpcDoors();
+            StepCivilianThroughDoorIfNeeded();
+            Wander();
             next_wander := ReadGameClock() + RandomDice( 2, 50, 120 );
         endif
     endwhile
@@ -113,8 +120,8 @@ function DressMe(me)
     var style := Random(20);;
     case (style) 
         0: style := "mage";
-        1: style := "warrior";
-        2: style := "rich";
+        1: style := "poor";
+        2: style := "Clothes";
         3: style := "poor";
         4: style := "poor";
         5: style := "zulu2";

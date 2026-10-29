@@ -27,7 +27,7 @@ program CheckPoint( point )
 		pt_data[6]  := 0;	// Frequency
 		pt_data[7]  := 0;	// Disabled
 		pt_data[8]  := 0;	// Spawn in group.
-		pt_data[9]  := 0;	// Despawn on destroy
+		pt_data[9]  := 1;	// Despawn on destroy
 		pt_data[10] := 0;	// Expire time
 		pt_data[11] := 0;	// Expire number
 		pt_data[12] := 0;	// Start spawning hours
@@ -63,7 +63,7 @@ program CheckPoint( point )
 	endif
 	
 	var serials := GetObjProperty( point, PROPID_SPAWNPOINT_SPAWNED_OBJECTS );
-	if( !serials )
+	if( !serials or serials == error )
 		serials := {};
 	endif
 
@@ -287,7 +287,7 @@ function CreateSpawnPointContainer( byref point, byref pt_data )
 	var realm	:= point.realm;
 	
 	var serials := GetObjProperty( point, PROPID_SPAWNPOINT_SPAWNED_OBJECTS );
-	if( !serials )
+	if( !serials or serials == error )
 		serials := array;
 	endif
 	
@@ -393,7 +393,7 @@ function CreateSpawnPointItem( byref point, byref pt_data )
 	endif
 
 	var serials := GetObjProperty( point , PROPID_SPAWNPOINT_SPAWNED_OBJECTS );
-	if( !serials )
+	if( !serials or serials == error )
 		serials := array;
 	endif
 
@@ -408,7 +408,7 @@ endfunction
 
 function CreateSpawnPointNpc( byref point, byref template, byref pt_data )
 	var serials := GetObjProperty( point, PROPID_SPAWNPOINT_SPAWNED_OBJECTS );
-	if( !serials )
+	if( !serials or serials == error )
 		serials := {};
 	endif
 	
@@ -479,7 +479,7 @@ function CreateSpawnPointNpc( byref point, byref template, byref pt_data )
 				if( MoveObjectToLocation( critter, x, y, point.z , point.realm, MOVEOBJECT_FORCELOCATION ) )
 					RestartScript(critter);
 					serials := GetObjProperty( point, PROPID_SPAWNPOINT_SPAWNED_OBJECTS );
-					if( !serials )
+					if( !serials or serials == error )
 						serials := {};
 					endif
 					
@@ -500,9 +500,10 @@ function CreateSpawnPointNpc( byref point, byref template, byref pt_data )
 			x := point.x + RandomInt((appear*2)+1) - appear;
 			y := point.y + RandomInt((appear*2)+1) - appear;
 			standing := GetStandingHeight( x, y, z, point.realm);
-			count := maxcount;
-			vits := GetObjProperty(point, "NPCVits");
-			SetHP(critter, vits.hits);
+			if (GetObjProperty(point, "CustomPoint"))
+				vits := GetObjProperty(point, "NPCVits");
+				SetHP(critter, vits.hits);
+			endif
 		else
 			var ret := error;
 			ret.errortext := "Invalid spawning location.";
@@ -512,18 +513,17 @@ function CreateSpawnPointNpc( byref point, byref template, byref pt_data )
 		
 	endwhile
 	
-	//var ret := error;
-	//ret.errortext := "Invalid spawning location.";
-
 	KillMobile(critter,1);
-	//return ret;
+	var ret := error;
+	ret.errortext := "Invalid spawning location after max retries.";
+	return ret;
 	
 endfunction
 
 
 function CreateSpawnPointNpcFromGroup( byref point, byref pt_data )
 	var serials := GetObjProperty( point, PROPID_SPAWNPOINT_SPAWNED_OBJECTS );
-	if( !serials )
+	if( !serials or serials == error )
 		serials := {};
 	endif
 	
@@ -600,7 +600,7 @@ function CreateSpawnPointNpcFromGroup( byref point, byref pt_data )
 				if( MoveObjectToLocation( critter, x, y, z , point.realm, MOVEOBJECT_FORCELOCATION ) )
 					RestartScript(critter);
 					serials := GetObjProperty( point, PROPID_SPAWNPOINT_SPAWNED_OBJECTS );
-					if( !serials )
+					if( !serials or serials == error )
 						serials := {};
 					endif
 					
@@ -618,27 +618,21 @@ function CreateSpawnPointNpcFromGroup( byref point, byref pt_data )
 			x := point.x + RandomInt((appear*2)+1) - appear;
 			y := point.y + RandomInt((appear*2)+1) - appear;
 			standing := GetStandingHeight( x, y, z, point.realm);
-			count := maxcount;
 		else
-			sleep(5);
-			Print("SPAWNER CANT FIND SPAWN LOCATION, CHANGE APPEAR RANGE?");
-			Print("Spawner xyz = "+point.x+" "+point.y+" "+point.z);
-			count := 0;
-			/*
 			var ret := error;
-			ret.errortext := "Invalid spawning location.";
+			ret.errortext := "Invalid spawning location (appear range is 0).";
 			KillMobile(critter,1);
 			return ret;
-			*/
 		endif
 		
 	endwhile
 	
-	//var ret := error;
-	//ret.errortext := "Invalid spawning location.";
-	print("roligt");
 	KillMobile(critter,1);
-	//return ret;
+	Print("SPAWNER CANT FIND SPAWN LOCATION, CHANGE APPEAR RANGE?");
+	Print("Spawner xyz = "+point.x+" "+point.y+" "+point.z);
+	var ret := error;
+	ret.errortext := "Invalid spawning location after max retries.";
+	return ret;
 
 endfunction
 
@@ -694,10 +688,10 @@ function ValidatePointSpawns( byref point, byref pt_data )
 	set_critical(1);
 	
 	var serials := GetObjProperty( point, PROPID_SPAWNPOINT_SPAWNED_OBJECTS );
-	if( !serials )
+	if( !serials or serials == error )
 		serials := {};
 	endif
-	
+
 	if( !serials.size() )
 		SetObjProperty( point, PROPID_SPAWNPOINT_SPAWNED_OBJECTS, {} );
 		set_critical(0);

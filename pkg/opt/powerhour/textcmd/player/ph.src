@@ -1,23 +1,35 @@
+// Synopsis: Display your current power hour status and remaining time
 use uo;
 
-const day := 86400;
-const hour := 3600;
-const minute := 60;
-const week := 604800;
-const startTime := 1543172400; //2018/11/25 19:00 gmt (sunday)
+include ":powerhour:include/powerhour";
 
 program checkPH(who)
-	if(GetGlobalProperty("PHH"))
-		SendSysMessage(who, "Hunting powerhour is currently active!");
-	elseif(GetGlobalProperty("PHC"))
-		SendSysMessage(who, "Half-resources powerhour is currently active!");
-	elseif(GetGlobalProperty("PHS"))
-		SendSysMessage(who, "Double skillgain powerhour is currently active!");
+
+	var time_now := POLCore().systime;
+
+	var personal := PPH_ActiveType(who);
+	if(personal)
+		SendSysMessage(who, "Your personal " + PH_TypeName(personal) + " powerhour is currently active!");
+		SendSysMessage(who, "Remaining minutes left: " + CInt(PPH_SecondsRemaining(who, time_now) / PH_MINUTE));
 	else
-		var curTime := POLCORE().systime; 
-		var timeOver := (curTime - startTime) % week;
-		var timeLeft := week - timeOver;
-		SendSysMessage(who, "No powerhour is currently active...");
-		SendSysMessage(who, "It's "+ CInt(timeLeft/day) +" days, "+ CInt((timeLeft % day)/hour) +" hours, "+ CInt((timeLeft % hour)/minute) +" minutes and "+ CInt(timeLeft % minute) +" seconds left until the next powerhour!");
+		SendSysMessage(who, "You have no personal powerhour active.");
+		if(PPH_IsEligible(who, time_now))
+			SendSysMessage(who, "You can start a new personal powerhour right now with .setph!");
+		else
+			SendSysMessage(who, "You can start a new personal powerhour in " + PH_FormatDuration(PPH_SecondsUntilEligible(who, time_now)) + ".");
+		endif
 	endif
+
+	var active := PH_ActiveType();
+	if(active)
+		SendSysMessage(who, "A server-wide " + PH_TypeName(active) + " powerhour is currently active!");
+		SendSysMessage(who, "It ends in " + PH_FormatDuration(PH_SecondsRemaining(time_now)) + ".");
+	elseif(PH_PendingType())
+		SendSysMessage(who, "A server-wide " + PH_TypeName(PH_PendingType()) + " powerhour is about to start!");
+	else
+		SendSysMessage(who, "No server-wide powerhour is currently active.");
+	endif
+
+	SendSysMessage(who, "The next chance at a server-wide powerhour is in " + PH_FormatDuration(PH_SecondsUntilScheduled(time_now), 1) + "!");
+
 endprogram

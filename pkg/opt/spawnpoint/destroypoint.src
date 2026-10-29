@@ -18,7 +18,7 @@ program DestroySpawnPoint(point)
 		pt_data[6]  := 0;	// Frequency
 		pt_data[7]  := 0;	// Disabled
 		pt_data[8]  := 0;	// Spawn in group.
-		pt_data[9]  := 0;	// Despawn on destroy
+		pt_data[9]  := 1;	// Despawn on destroy
 		pt_data[10] := 0;	// Expire time
 		pt_data[11] := 0;	// Expire number
 		pt_data[12] := 0;	// Start spawning hours
@@ -33,16 +33,19 @@ program DestroySpawnPoint(point)
 
 	if( pt_data[9] )
 		var spawned := GetObjProperty(point, PROPID_SPAWNPOINT_SPAWNED_OBJECTS);
-		if( spawned )
+		if( spawned and spawned != error )
 			var spawned_object;
 			foreach spawned_serial in spawned
 				spawned_object := SystemFindObjectBySerial(spawned_serial);
 				case( pt_data[1] )
 					"NPC":
-					"Group":	
+					"Custom NPC":
+					"Group":
 						RevokePrivilege(spawned_object,"invul");
 						SetObjProperty(spawned_object, "guardkill", 1);
-						ApplyRawDamage(spawned_object, GetMaxHP(spawned_object)+3);
+						// ApplyRawDamage silently no-ops above USHRT_MAX (65535),
+						// so high-HP spawns would never actually die here.
+						spawned_object.kill();
 					"Container":
 						DestroyItem(spawned_object);
 					"Item":		

@@ -69,26 +69,45 @@ function Buildhouse( character, deed )
         return;
     endif
 
+    if (IsAccountAtHouseLimit(character))
+        Print("[houselimit][debug] Buildhouse blocked - account at house limit");
+        PrintTextAbovePrivate( deed, "You already own the maximum of " + CStr(MAX_HOUSES_PER_ACCOUNT) + " houses on this account.", character );
+        return;
+    endif
+
     var where := TargetMultiPlacement( character, housetype );
     if (!where) return; endif
 
-    if (character.cmdlevel < 4)
-	//var antigate := ListItemsNearLocation(where.x, where.y, where.z, 50, where.realm);
-	var antihouse :=  ListObjectsInBox( where.x-25, where.y-25, where.z-25, where.x+25,where.y+25,where.z+25 );
-	foreach item in antihouse
-		if (item.objtype == 0xa3c8)
-			SendSysMessage( character, "You can't place your house this close to a dungeon." );
-			return;
-		endif
-	endforeach
+    Print("[housedeed][debug] " + CStr(character.name) + " attempting to place housetype=" + CStr(Hex(housetype)) + " at " + CStr(where.x) + "," + CStr(where.y) + " realm=" + CStr(where.realm) + " cmdlevel=" + CStr(character.cmdlevel));
 
-    var systele :=  ListObjectsInBox( where.x-25, where.y-25, where.z-25, where.x+25,where.y+25,where.z+25, where.realm );
-	foreach item in systele
-		if (item.objtype == 0x6200)
-			SendSysMessage( character, "System Teleporter nearby, no house allowed." );
-			return;
-		endif
-	endforeach
+    if (character.cmdlevel < 4)
+    if(IsHousePlacementBlockedByRegionType(housetype, where, "city"))
+        PrintTextAbovePrivate(deed, "You can't build in cities.", character);
+        return;
+    endif
+
+    if(IsHousePlacementBlockedByRegionType(housetype, where, "dungeon"))
+        PrintTextAbovePrivate(deed, "You can't build in dungeons.", character);
+        return;
+    endif
+
+    if(IsHousePlacementBlockedByRegionType(housetype, where, "shrine"))
+        PrintTextAbovePrivate(deed, "You can't build near shrines.", character);
+        return;
+    endif
+
+    if(IsHousePlacementBlockedByRegionType(housetype, where, "graveyard"))
+        PrintTextAbovePrivate(deed, "You can't build in graveyards.", character);
+        return;
+    endif
+
+    Print("[housedeed][debug] city/dungeon/shrine/graveyard checks all passed, continuing placement checks");
+
+    var blocked_reason := IsHousePlacementBlockedByNearbySpecialObjects(where);
+    if(blocked_reason)
+        SendSysMessage(character, blocked_reason);
+        return;
+    endif
 
     var landtype := hex(GetMapInfo( where.x, where.y ).landtile);
 
@@ -110,11 +129,6 @@ function Buildhouse( character, deed )
 
     if (where.objtype>=0x515 and where.objtype<=0x518)// cobblestone
         PrintTextAbovePrivate( deed, "You can't build on the road.", character );
-        return;
-    endif
-
-    if (CheckCity(character)==1)
-        PrintTextAbovePrivate( deed, "You can't build in cities.", character );
         return;
     endif
 
@@ -443,6 +457,89 @@ function CreatehouseKeysAndBuiltDeed( character, housetype, where, deed )
     result .+ house := house;
     
     return result;
+endfunction
+
+// NormalizeRegionType()/IsBoxOverlappingRegionType() live in include/checkcity
+// now (shared with CheckCity() and housezoneaudit.src's audit tool).
+function IsHousePlacementBlockedByRegionType(housetype, where, region_type)
+    Print("[housedeed][debug] IsHousePlacementBlockedByRegionType ENTER type='" + CStr(region_type) + "' housetype=" + CStr(Hex(housetype)));
+
+    var bounds := GetHouseFootprintBounds(housetype, where.x, where.y);
+    if(!bounds)
+        Print("[housedeed][debug]   GetHouseFootprintBounds FAILED for housetype=" + CStr(Hex(housetype)) + " (GetMultiDimensions returned falsy) - region check skipped entirely");
+        return 0;
+    endif
+
+    var x1 := bounds[1];
+    var y1 := bounds[2];
+    var x2 := bounds[3];
+    var y2 := bounds[4];
+
+    Print("[housedeed][debug] IsHousePlacementBlockedByRegionType type='" + NormalizeRegionType(region_type) + "' footprint=" + CStr(x1) + "," + CStr(y1) + " to " + CStr(x2) + "," + CStr(y2) + " realm=" + CStr(where.realm));
+
+    var blocking_region := IsBoxOverlappingRegionType(x1, y1, x2, y2, where.realm, region_type);
+    if(blocking_region)
+        Print("[housedeed][debug]   BLOCKED - overlaps region '" + CStr(blocking_region.name) + "' range=" + CStr(blocking_region.range[1]) + "," + CStr(blocking_region.range[2]) + " to " + CStr(blocking_region.range[3]) + "," + CStr(blocking_region.range[4]));
+        return 1;
+    endif
+
+    Print("[housedeed][debug] not blocked - no overlapping '" + NormalizeRegionType(region_type) + "' region in realm");
+    return 0;
+endfunction
+
+function IsHousePlacementBlockedByNearbySpecialObjects(where)
+    foreach item in ListObjectsInBox(where.x-25, where.y-25, where.z-25, where.x+25, where.y+25, where.z+25, where.realm)
+        if(item.objtype == 0xa3c8)
+            return "You can't place your house this close to a dungeon.";
+        endif
+
+        if(item.objtype == 0x6200)
+            return "System Teleporter nearby, no house allowed.";
+        endif
+    endforeach
+
+    return "";
+endfunction
+
+// GetMultiDimensions() needs the raw multi ID, not the house's item objtype.
+// pkg/std/housing/itemdesc.cfg maps every "House <objtype>" block to a
+// separate, much smaller "MultiID" - e.g. House 0xA3EF has MultiID 0x3F.
+// CreateMultiAtLocation()/TargetMultiPlacement() take the objtype directly
+// and translate internally; GetMultiDimensions() does not.
+function ResolveHouseMultiId(housetype)
+    var house_itemdesc := ReadConfigFile(":housing:itemdesc");
+    if(!house_itemdesc)
+        Print("[housedeed][debug]   ResolveHouseMultiId: ReadConfigFile(':housing:itemdesc') FAILED, using housetype as-is");
+        return housetype;
+    endif
+
+    var elem := house_itemdesc[housetype];
+    if(!elem)
+        elem := FindConfigElem(house_itemdesc, housetype);
+    endif
+    if(!elem)
+        Print("[housedeed][debug]   ResolveHouseMultiId: no House block found for housetype=" + CStr(Hex(housetype)) + ", using housetype as-is");
+        return housetype;
+    endif
+
+    var multiid := GetConfigInt(elem, "MultiID");
+    if(!multiid)
+        Print("[housedeed][debug]   ResolveHouseMultiId: House block for housetype=" + CStr(Hex(housetype)) + " has no MultiID, using housetype as-is");
+        return housetype;
+    endif
+
+    Print("[housedeed][debug]   ResolveHouseMultiId: housetype=" + CStr(Hex(housetype)) + " -> MultiID=" + CStr(Hex(multiid)));
+    return multiid;
+endfunction
+
+function GetHouseFootprintBounds(housetype, x, y)
+    var multiid := ResolveHouseMultiId(housetype);
+    var dims := GetMultiDimensions(multiid);
+    if(!dims)
+        return 0;
+    endif
+
+    return { x + dims.xmin, y + dims.ymin, x + dims.xmax, y + dims.ymax };
 endfunction
 
 

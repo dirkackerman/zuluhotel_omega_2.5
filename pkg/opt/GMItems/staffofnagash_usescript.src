@@ -49,6 +49,11 @@ var affected := ListMobilesNearLocation( who.x, who.y, who.z, range, who.realm )
 affected := SmartBoost(who, affected);
 
 foreach person in affected
+	// NPCs are skipped except tamed pets and Warriors for Hire.
+	if (person.IsA(POLCLASS_NPC) && person.script != "tamed" && !GetObjProperty(person, "WarriorForHire"))
+		continue;
+	endif
+
 	if (CheckLineOfSight( who, person ) && person != who)
 	
 		sleep(2);

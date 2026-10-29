@@ -14,8 +14,13 @@ program field_control( item )
 	var points  := 25;
 	var power   := 2;
 	var element := FIRE;
+	var specEle := GetObjProperty( item, "specialELE" );
 	var creator := 0;
 	var serial  := Cint( GetObjProperty( item , "Creator" ) );
+
+	if( specEle )
+		element := specEle;
+	endif
 	
 	if( GetObjProperty( item , "ByTrueMage" ) )
 		power := Cint( power * CLASSE_BONUS );
@@ -35,6 +40,9 @@ program field_control( item )
 	//var itemx:=cint(item.x), itemy:=cint(itemy), itemz:=cint(item.z);
 
 	while(item.x)
+		if(!item.realm)
+			break;
+		endif
 		var dmg := RandomDiceStr( power + "d8" );
 		PlaySoundEffect( item , SFX_SPELL_FIRE_FIELD );
 		var victims := ListMobilesNearLocation( cint(item.x) , cint(item.y) , cint(item.z) , 0, item.realm );

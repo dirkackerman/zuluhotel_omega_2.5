@@ -41,12 +41,17 @@ function LookAround( who )
 	var wfh;
 	var crimMaster := 0;
 	foreach mobile in ListMobilesNearLocation( who.x, who.y, who.z, SEARCH_RANGE, who.realm )
+		crimMaster := 0; // was set once per call and never reset, so every tamed creature scanned after a criminal owner's pet got a guard too (ZH3.0 fix)
 		wfh := GetObjProperty(mobile,"WarriorForHire");
 		if( mobile.IsA(POLCLASS_NPC) )
 			if(mobile.script == "tamed")
-				var character:=SystemFindObjectBySerial(GetObjProperty(mobile, "master"));
+				var master_serial := GetObjProperty(mobile, "master");
+				if(master_serial == error)
+					master_serial := 0;
+				endif
+				var character:=SystemFindObjectBySerial(master_serial);
 				if(!character)
-					character:=SystemFindObjectBySerial(GetObjProperty(mobile, "master"),SYSFIND_SEARCH_OFFLINE_MOBILES);
+					character:=SystemFindObjectBySerial(master_serial,SYSFIND_SEARCH_OFFLINE_MOBILES);
 				endif
 				if( character.criminal || character.murderer )
 					crimMaster := 1;
@@ -54,7 +59,7 @@ function LookAround( who )
 			endif
 							
 			elem := FindConfigElem( npc_cfg, mobile.npctemplate );
-			if( !elem.guardignore && !GetObjProperty(mobile,"guardignore") and !wfh)					
+			if( !elem.guardignore && !GetObjProperty(mobile,"guardignore") and !wfh)
 				if( IsInGuardedArea(mobile) && (mobile.script != "tamed" || crimMaster) )
 					set_critical(1);
 					guard := CreateNpcFromTemplate( "guard", mobile.x, mobile.y, mobile.z, 0, who.realm );
@@ -77,15 +82,14 @@ function LookAround( who )
 						SetObjProperty( mobile, "#KillMe", guard.serial );
 						SetObjProperty(  mobile, "GuardCaller", who.name);
 						setObjProperty(mobile,"Killer","Guards"); //added
-						var plyr;
-						foreach character in EnumerateOnlineCharacters()
-							if (character.name == who.name)
-							plyr := character;
-							endif
-						endforeach
-						var acc := plyr.acct;
-						var accname := acc.name;	
-						SetObjProperty ( mobile, "KillerAcct", accname );	
+						// who is the caller and is already in hand; scanning every online
+						// character for a name match picked the wrong player on duplicate
+						// names and left plyr uninitialised if who logged out mid-scan.
+						var accname := who.acct.name;
+						if (accname == error)
+							accname := "";
+						endif
+						SetObjProperty ( mobile, "KillerAcct", accname );
 					endif
 					set_critical(0);
 					found := 1;

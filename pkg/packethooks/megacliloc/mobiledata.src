@@ -54,28 +54,135 @@ program mobiledata(parms)
 
 	if(who.cmdlevel)
 		if(npc)
-			var npc := xObject.IsA(POLCLASS_NPC);
-			if(npc)
-				prop.clilocid := 1070722; // nothing 
-				var s := GetAttribute(xObject, "strength");
-				var ms := Cint(GetVitalMaximumValue(xObject, "life") / 100);
-				prop.values := array {"Str: " + s + " MaxHP: " + ms};
+			var npc_script := xObject.script;
+			if (!npc_script)
+				npc_script := mob[xObject.npctemplate].script;
+			endif
+
+			prop.clilocid := 1070722;
+			var ms := Cint(GetVitalMaximumValue(xObject, "life") / 100);
+			prop.values := array {"Str: " + GetStrength(xObject) + " HP: " + GetHP(xObject) + "/" + ms};
+			allprops.append(prop);
+
+			prop.clilocid := 1070722;
+			var mi := Cint(GetVitalMaximumValue(xObject, "mana") / 100);
+			prop.values := array {"Int: " + GetIntelligence(xObject) + " MP: " + GetMana(xObject) + "/" + mi};
+			allprops.append(prop);
+
+			prop.clilocid := 1070722;
+			var md := Cint(GetVitalMaximumValue(xObject, "stamina") / 100);
+			prop.values := array {"Dex: " + GetDexterity(xObject) + " Stam: " + GetStamina(xObject) + "/" + md};
+			allprops.append(prop);
+
+			var loot_mprop, loot_mlevel, loot_lootgroup;
+			var cloot := GetObjProperty(xObject, "CustomLoot");
+			if (cloot)
+				loot_mprop     := cloot[1];
+				loot_mlevel    := cloot[2];
+				loot_lootgroup := cloot[3];
+			else
+				var _npcdesc := ReadConfigFile("::npcdesc");
+				var _elem := FindConfigElem(_npcdesc, xObject.npctemplate);
+				loot_mprop     := GetConfigInt(_elem, "MagicItemChance");
+				loot_mlevel    := GetConfigInt(_elem, "MagicItemLevel");
+				loot_lootgroup := GetConfigInt(_elem, "lootgroup");
+			endif
+			var loot_line := "";
+			if (TypeOf(loot_lootgroup) == "Integer")
+				loot_line := "Loot Grp: " + loot_lootgroup;
+			endif
+			if (TypeOf(loot_mlevel) == "Integer")
+				if (loot_line)
+					loot_line := loot_line + "  ";
+				endif
+				loot_line := loot_line + "Lvl: " + loot_mlevel;
+			endif
+			if (TypeOf(loot_mprop) == "Integer")
+				if (loot_line)
+					loot_line := loot_line + "  ";
+				endif
+				loot_line := loot_line + "Chance: " + loot_mprop + "%";
+			endif
+			if (loot_line)
+				prop.clilocid := 1070722;
+				prop.values := array {loot_line};
 				allprops.append(prop);
 			endif
-			npc := xObject.IsA(POLCLASS_NPC);
-			if(npc)
-				prop.clilocid := 1070722; // nothing 
-				var iv := GetAttribute(xObject, "intelligence");
-				var mi := Cint(GetVitalMaximumValue(xObject, "mana") / 100);
-				prop.values := array {"Int: " + iv + " MaxMP: " + mi};
+
+			if (npc_script)
+				prop.clilocid := 1070722;
+				prop.values := array {"Script: " + npc_script};
 				allprops.append(prop);
 			endif
-			npc := xObject.IsA(POLCLASS_NPC);
-			if(npc)
-				prop.clilocid := 1070722; // nothing 
-				var dv := GetAttribute(xObject, "dexterity");
-				var md := Cint(GetVitalMaximumValue(xObject, "stamina") / 100);
-				prop.values := array {"Dex: " + dv + " MaxStam: " + md};
+
+			var masterserial := GetObjProperty(xObject, "master");
+			if (masterserial and masterserial != error)
+				var petmaster := SystemFindObjectBySerial(masterserial, SYSFIND_SEARCH_OFFLINE_MOBILES);
+				if (petmaster)
+					prop.clilocid := 1070722;
+					prop.values := array {"Owner: " + petmaster.name};
+					allprops.append(prop);
+				endif
+			endif
+
+			elem_prot := GetObjProperty(xObject, "FireProtection");
+			if(elem_prot)
+				prop.clilocid := 1063492;
+				prop.values := array {elem_prot};
+				allprops.append(prop);
+			endif
+			elem_prot := GetObjProperty(xObject, "WaterProtection");
+			if(elem_prot)
+				prop.clilocid := 1063491;
+				prop.values := array {elem_prot};
+				allprops.append(prop);
+			endif
+			elem_prot := GetObjProperty(xObject, "EarthProtection");
+			if(elem_prot)
+				prop.clilocid := 1063490;
+				prop.values := array {elem_prot};
+				allprops.append(prop);
+			endif
+			elem_prot := GetObjProperty(xObject, "AirProtection");
+			if(elem_prot)
+				prop.clilocid := 1063493;
+				prop.values := array {elem_prot};
+				allprops.append(prop);
+			endif
+			elem_prot := GetObjProperty(xObject, "NecroProtection");
+			if(elem_prot)
+				prop.clilocid := 1063502;
+				prop.values := array {elem_prot};
+				allprops.append(prop);
+			endif
+			elem_prot := GetObjProperty(xObject, "HolyProtection");
+			if(elem_prot)
+				prop.clilocid := 1063503;
+				prop.values := array {elem_prot};
+				allprops.append(prop);
+			endif
+			elem_prot := GetObjProperty(xObject, "PhysicalProtection");
+			if(elem_prot)
+				prop.clilocid := 1063504;
+				prop.values := array {elem_prot};
+				allprops.append(prop);
+			endif
+			elem_prot := GetObjProperty(xObject, "PermPoisonImmunity");
+			if(elem_prot)
+				prop.clilocid := 1063505;
+				prop.values := array {elem_prot};
+				allprops.append(prop);
+			endif
+			elem_prot := GetObjProperty(xObject, "Permmr");
+			if(elem_prot)
+				prop.clilocid := 1063508;
+				prop.values := array {elem_prot};
+				allprops.append(prop);
+			endif
+			elem_prot := GetObjProperty(xObject, "PermMagicImmunity");
+			if(elem_prot)
+				prop.clilocid := 1063509;
+				prop.values := array {elem_prot};
 				allprops.append(prop);
 			endif
 		endif

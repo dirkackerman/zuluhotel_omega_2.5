@@ -17,7 +17,7 @@ program banishscript(attacker, defender, weapon, armor, basedamage, rawdamage)
 			rawdamage	:= attacker[6];
 			attacker 	:= attacker[1];
 		endif
-		
+
         var summoned := GetObjProperty( defender, "summoned" );
         var animated := GetObjProperty( defender, "animated" );
         var cursed := GetObjProperty( weapon , "Cursed" );

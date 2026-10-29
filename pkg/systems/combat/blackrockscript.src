@@ -18,7 +18,7 @@ program blackrockscript(attacker, defender, weapon, armor, basedamage, rawdamage
 			rawdamage	:= attacker[6];
 			attacker 	:= attacker[1];
 		endif
-		
+
         var targ;
         var cursed := GetObjProperty( weapon , "Cursed" );
         rawdamage := RecalcDmg( attacker , defender , weapon , armor , basedamage );

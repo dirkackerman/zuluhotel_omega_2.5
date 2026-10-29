@@ -1,0 +1,48 @@
+use uo;
+
+include "include/client";
+include ":powerhour:include/powerhour";
+
+const EONPRISM_FONT_COLOR := 43;
+
+program eonprism(character, prism)
+
+if(!ReserveItem(prism)) return 0; endif
+
+if(PPH_ActiveType(character))
+	SendSysMessage(character, "You cannot use the Eon-Prism while a personal powerhour is already active.", FONT_NORMAL, EONPRISM_FONT_COLOR);
+	ReleaseItem(prism);
+	return 0;
+endif
+
+if(PH_ActiveType())
+	SendSysMessage(character, "You cannot use the Eon-Prism while a server-wide powerhour is active.", FONT_NORMAL, EONPRISM_FONT_COLOR);
+	ReleaseItem(prism);
+	return 0;
+endif
+
+// Same eligibility rule .setph and .ph use (shared in :powerhour:include/powerhour).
+if(PPH_IsEligible(character, POLCore().systime))
+	SendSysMessage(character, "You don't need the Eon-Prism right now - you can already start a new personal powerhour with .setph!", FONT_NORMAL, EONPRISM_FONT_COLOR);
+	ReleaseItem(prism);
+	return 0;
+endif
+
+var phrases := {
+	"An Ex Por - Undo the passing hour!",
+	"Rel Por Wis... Rel Por Wis... Time shifts to my will!",
+	"Mundain's shadow fades, the gods grant me another hour!",
+	"Ascension awaits! Spirits, restore my fading drive!",
+	"By the Light of the Virtues, grant me the strength to transcend!"
+};
+
+PPH_Clear(character);
+
+PrintTextAbove(character, phrases.randomentry());
+PlaySoundEffect(character, SFX_SPELL_RESURRECTION);
+
+ReleaseItem(prism);
+DestroyItem(prism);
+return 1;
+
+endprogram

@@ -186,7 +186,9 @@ program alchemyplus ( character, myburner )
 			break;
 		endif
 
-		destroy_all_reagents (character, current_potion, reagentRequests);
+		if( !destroy_all_reagents(character, current_potion, reagentRequests) )
+			break;
+		endif
 		
 		sendDiff( character, current_potion.skill );
 
@@ -242,6 +244,10 @@ program alchemyplus ( character, myburner )
 			// alchemyplus toad.src and was added in v1.3 to fix the "You run out
 			// of flasks/bottles" mid-loop bug.
 			created_potion := CreateItemInContainer(character.backpack, correct, 1);
+			if( !created_potion )
+				SendSysMessage(character, "You do not have enough room in your backpack for that potion.");
+				break;
+			endif
 
 			// Consume the container for THIS craft via the cache-aware request.
 			// ConsumeResource drains backpack first (via preferredSourceOrder),
@@ -539,9 +545,12 @@ function destroy_all_reagents (character, current_potion, reagentRequests := 0)
 	endif
 
 	foreach req in reagentRequests
-		ConsumeResource(character, req, req.amount);
+		if( !ConsumeResource(character, req, req.amount) )
+			return 0;
+		endif
 	endforeach
 
+	return 1;
 endfunction
 
 ///////////////////////////////////////////////////////////////////////
@@ -798,7 +807,7 @@ endfunction
 
 
 // ============================================================
-// Omega Cache integration helpers (Phase 1 — not yet wired into main loop)
+// Omega Cache integration helpers
 // ============================================================
 
 // Returns the array of leveled-potion objtypes for a given basic-potion objtype.

@@ -14,10 +14,7 @@ const HALT_THRESHOLD := 2; // how close before he barks?
 var me := Self();
 
 program noble ()
-
-	if (!InitTownBounds())
-		return;
-	endif
+    drop_anchor(me);
 
     if( me.name["<random>"] )
 		if (me.gender == 0)
@@ -33,7 +30,6 @@ program noble ()
     
     EnableEvents( SYSEVENT_SPEECH + SYSEVENT_ENGAGED + SYSEVENT_DISENGAGED + SYSEVENT_DAMAGED, HALT_THRESHOLD);
     EnableEvents( SYSEVENT_ENTEREDAREA + SYSEVENT_LEFTAREA, HALT_THRESHOLD );
-    EnableEvents( SYSEVENT_OPPONENT_MOVED );
 
 	if (getobjproperty(me, "frozen"))
 		me.frozen := 1;
@@ -42,12 +38,16 @@ program noble ()
     SetWarMode( 0 );
     set_priority(10);
 
+    // Start movement right away so newly spawned nobles do not stand idle.
+    TryOpenNearbyNpcDoors();
+    StepCivilianThroughDoorIfNeeded();
+    Wander();
 
-    // (Old while loop removed; only the new, shared-saying-based loop remains)
+
+    // Keep one blocking wait per loop; avoid a tight event loop that can trigger runaway cycles.
     var ev;
     var next_wander := ReadGameClock() + RandomDice( 2, 50, 120 );
     while (1)
-        WanderWithinTown();
         ev := os::wait_for_event( 120 );
         case (ev.type)
             SYSEVENT_SPEECH:
@@ -57,11 +57,15 @@ program noble ()
                endif
             SYSEVENT_ENGAGED:
                 SayRandomFromArray(ENGAGED_SAYINGS);
-                RunFromOpponent( ev.source, HALT_THRESHOLD );
+                if (!RunFromOpponent( ev.source, HALT_THRESHOLD ))
+                    return;
+                endif
             SYSEVENT_DAMAGED:
                 SayRandomFromArray(DAMAGED_SAYINGS);
                 if (ev.source)
-                    RunFromOpponent( ev.source, HALT_THRESHOLD );
+                    if (!RunFromOpponent( ev.source, HALT_THRESHOLD ))
+                        return;
+                    endif
                 else
                     say( "What treachery is this!" );
                 endif
@@ -69,9 +73,12 @@ program noble ()
                 SayRandomFromArray(DISENGAGED_SAYINGS);
         endcase
         if (ReadGameClock() >= next_wander)
-            WanderWithinTown();
+            TryOpenNearbyNpcDoors();
+            StepCivilianThroughDoorIfNeeded();
+            Wander();
             next_wander := ReadGameClock() + RandomDice( 2, 50, 120 );
         endif
+        Sleepms(1);
     endwhile
 endprogram
 

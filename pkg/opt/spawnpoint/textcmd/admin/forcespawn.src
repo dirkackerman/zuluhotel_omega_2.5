@@ -1,3 +1,4 @@
+// Synopsis: Force a targeted spawn point to immediately spawn its NPCs
 use uo;
 use os;
 
@@ -15,6 +16,11 @@ program forcespawn(who, input)
 			SendSysMessage( who, "That's not a Spawnpoint .forcespawn ([serial])", FONT_NORMAL, 2595);
 			return 0;
 		endif
+	endif
+
+	if(!spawnpoint || spawnpoint.objtype != 0xa300)
+		SendSysMessage( who, "No valid spawnpoint selected.", FONT_NORMAL, 2595);
+		return 0;
 	endif
 
 	var pt_data := GetObjProperty( spawnpoint, PROPID_SPAWNPOINT_SETTING );
