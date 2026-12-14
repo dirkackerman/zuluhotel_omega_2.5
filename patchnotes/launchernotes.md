@@ -3,156 +3,206 @@ Always check Discord announcements for all the patch notes.
 
 ## What Changed
 
-## Server-Wide Powerhour - Fixes
+## Gathering - Only What Is Really There
 
 ### Player Impact
 
-- **A server-wide powerhour no longer gets stuck on after a restart.** Until now, if the server restarted while a server-wide powerhour was running, the powerhour's bonus stayed switched on with nothing left to switch it off - sometimes for up to a week, until the next weekly powerhour cleaned it up. During that time the Eon-Prism also refused to work, because it will not run while a server-wide powerhour is active. The powerhour's end time is now saved with the world, so a restart simply resumes it and it ends when it should. If one happens to be running when this patch goes live, it will be given a fresh full hour from the restart and then end normally.
-- **The "second powerhour" bonus now follows the rule it was supposed to.** When the weekly powerhour ends there is a chance the Omega gods grant a second one. That chance was meant to be 50% after a half-resources powerhour and 10% after the other two, but because of a bug the game was rolling against a random type instead of the one that had actually run, so every week got the same blended odds. It is now 50% on half-resources weeks and 10% on hunting or double-skillgain weeks. Across many weeks the overall number of bonus hours stays about the same - they just land where they were meant to.
-- **Only the weekly powerhour can earn a bonus hour.** Powerhours started by staff (see below) and bonus hours themselves never spawn a follow-up, so there is still at most one bonus hour a week.
-- **`.ph` tells you more.** While a server-wide powerhour is running it now shows how long is left on it, and during the two-minute warning before one starts it says a powerhour is about to start. The countdown to the next scheduled powerhour now skips zero parts (so "3 hours and 12 minutes" rather than "0 days, 3 hours, 12 minutes and 0 seconds").
-- **The weekly schedule can now be changed by staff.** Nothing moves unless staff change it - the powerhour stays on Sunday at 19:00 GMT as before. If it is ever moved, `.ph` will show the new time, and any change will be announced.
+- **The game checks the real ground, not what your client reports.** When you target a tree, a rock, sand, a swamp or water, the server now looks at the map and the objects really at that spot. A spot that has nothing to gather says so: "You can't get any wood from that." or "You can't mine or dig anything there."
+- **This covers every gathering skill.** Lumberjacking, carving kindling with a blade, mining, digging clay and sand, fishing with a pole or a net, filling jugs and pitchers, cleaning bandages and planting seeds.
+- **Other lands work properly.** Mining, digging, fishing, seed planting and filling an empty pitcher outside Britannia read the map of the land you are standing in. Before, some of them read the Britannia map at the same coordinates.
+- **Clicking the ground at the foot of a tree still works.** You don't have to hit the trunk exactly: anything gatherable in the square you click counts.
 
 ---
 
-## Personal Powerhour - Fixes
+## Lumberjacking and Kindling
 
 ### Player Impact
 
-- **No more being locked out of `.setph`.** If you opened the `.setph` window and pressed OK without picking one of the three powerhours, nothing started but the game still thought the window was open, and every later `.setph` said "You have the gump window open already!" until you logged out and back in. Pressing OK with nothing selected now just tells you to pick one, and you can try again straight away.
-- **A staff reset or Eon-Prism no longer cuts a fresh powerhour short.** If your personal powerhour was reset by staff or by an Eon-Prism and you then started a new one, the old hour's timer was still ticking in the background and would end your *new* powerhour early when it ran out. The old timer now recognises that the powerhour it was watching is gone and leaves the new one alone.
-- **`.ph`'s "you can start a new personal powerhour in ..." countdown is accurate for Sunday starts.** If you used your personal powerhour on a Sunday, the countdown could be up to a day short, telling you that you could start again at Sunday midnight when in fact the lock lasts a full week from when you used it. It now shows the real time.
-- **Wording tidy-up.** `.setph` and `.ph` now use the same names for the three types everywhere: Hunting, Half-resources and Double skillgain.
-- The Eon-Prism works exactly as before: it clears your weekly personal powerhour lock as long as you are not running a personal powerhour, a server-wide powerhour is not active, and you are not already free to start one anyway.
+- **More trees give wood:** coconut and date palms, yew trees, some leafy tree tops and the Tuscany pine.
+- **Plants that aren't trees no longer give wood.** Grasses, ferns, rushes, weeds, cattails, pampas grass, snake plants, ponytail palms and flowers were on the old list. The juniper bush still gives wood.
+- **Yucca still gives no wood.**
+- **Trees you plant still give wood**, and so do decoration trees. Chopping a tree grown from a tree seed, or carving kindling from it, works as before.
+- Carving kindling with a blade uses the same tree list.
 
 ---
 
-## Warrior for Hire - Brought In Line With ZH3.0
+## Mining, Clay and Sand
 
 ### Player Impact
 
-- **Ten revivals instead of three.** Your Warrior for Hire can now be brought back from each of its first ten deaths, either with the heart that drops when it dies or through the High Priest's memory of it (see below). Both use up one of the ten. The eleventh death is final: no heart, no memory, and you'll need to hire a new warrior. A heart revival costs the warrior one point of Strength, Intelligence and Dexterity for each death so far.
-- **The heart finds you even when you're offline.** If your warrior dies while you're logged out, the heart goes to your bank box instead of being lost.
-- **A lost heart doesn't mean a lost warrior.** Every time your warrior dies, the High Priest remembers it. Say **"resurrect warrior"** to him and, for 10,000 gold, he rebuilds them from that memory with the same name, stats and skills. This is the same revival the heart would have given, not an extra one: the heart crumbles and the death still counts toward the ten. It only works if you don't already have a living warrior, and only for the most recent death. A heart kept back from an earlier death crumbles if you try to use it.
-- **Lost gear goes into safekeeping.** When your warrior's corpse decays, whatever was still on it is bundled up and held for 90 days. This happens after every death, including the final one, and also when the guards kill your warrior. Say **"recover belongings"** to the High Priest to buy it back for 20,000 gold, or ask him to dispose of it. These packages do not show in `.escrow`; the priest is the only way to get them.
-- **Letting a warrior go is final.** **"give up warrior"** at the High Priest, or **"<name> release"** to the warrior itself, ends them for good rather than leaving a masterless warrior wandering about, and clears the priest's memory of them too. Their body vanishes at once, but everything they were wearing and carrying goes straight into safekeeping and can be recovered from the priest for 90 days.
-- **New command: "<name> status"** opens a window with your warrior's stats, hits, armour and protections, skills, worn equipment and how many deaths they have left. Your warrior keeps fighting, healing and following while the window is open. Staff can open it on any warrior, so they can see what you see when you report a problem.
-- **Warriors now learn from you.** A new hire starts as a modest recruit (75 Strength, 50 Intelligence, 50 Dexterity, 50 in each fighting skill, 100 Healing) rather than a fully trained veteran, and gains skill while fighting at your side toward your own skill levels, up to 130. Stats keep growing hourly as before. Warriors you already own keep the stats and skills they have.
-- **Hit points follow Strength, buffs included.** As for a player, a warrior's maximum hit points equal its Strength, its mana its Intelligence and its stamina its Dexterity. A Bless or the Staff of Nagash raises them for as long as the buff lasts.
-- **"stop" now really stops a fight.** In the middle of a fight, **"<name> stop"** or **"all stop"** ends it, and your warrior stops guarding anyone but keeps following you. Before, it stayed on guard and went straight back in. Out of a fight, "stop" works as it always has: it stops following and guarding and stays put. Either way it only fights back if something attacks it until you tell it to guard or attack again.
-- **Every bow and crossbow now counts as a ranged weapon.** Your warrior only recognised the plain bows, crossbows, heavy crossbows, fire bows and icebows. With anything else - the Dreams Bow, composite bows, yumis, repeating and thunder crossbows, the boss bows - it ran up and tried to melee. It now stands off and shoots with any of them, as long as it carries the right ammunition.
-- **The Staff of Nagash buffs Warriors for Hire** in range, as it already did players and tamed pets.
-- **Warriors' bandages grow with their Healing skill.** A warrior's bandage heal used to grow with its Strength, then broke completely at 200 Strength, counting buffs - a blessed warrior could stop healing altogether. It now grows with the warrior's Healing skill instead: normal size at 100 Healing, about 40% bigger at 130. Buffs no longer affect it. Bandages taken out of its pack while it is in the middle of applying one no longer heal it from wherever they ended up.
-- **Warriors drink every heal potion, one at a time.** When badly hurt, a warrior drinks the weakest heal it is carrying: Light Heal, Heal and Greater Heal potions of any true-mage level first, then a Tamla. Before, it only recognised plain Heal and Greater Heal potions - Light Heals, a true mage's leveled ones and Tamlas just sat in its pack - and it drank a whole stack for a single heal. Heal potions of every kind now heal it exactly what they heal a player; a Tamla heals it fully, and a true mage's two-dose Tamla leaves a plain Tamla behind. Poisoned potions are left alone.
-- **A warrior that dies while buffed no longer comes back with the buff built in.** Its heart and the priest's memory recorded its stats with any Bless or other buff included, and a revival made those its permanent stats - so it came back stronger than it was and could be blessed again on top. They now record its real stats. A heart or memory saved before this patch keeps whatever it recorded.
-- **Sparring is safer.** A warrior and its own master do half damage to each other.
-- **No more mounts.** Warriors no longer ride; the ride, mount, dismount and transfer commands get a polite refusal. A warrior already on a mount keeps it until staff remove it.
-- **Companion's Second Wind** is a new vanity shop item (10 vanity points) that resets your living warrior's death count to zero.
-- Smaller fixes: a warrior told to follow a staff member now correctly refuses; "<name> showpack" works from three tiles away and tells you when you're too far; a warrior's protections from gear are capped one tier below the maximum (85); reviving a warrior from its heart now correctly records the new warrior as yours (before, the deed and the priest could insist you already had a henchman while pointing at the dead one); and handing the priest a heart while you already have a living warrior now gives the heart back, where before he kept it and stopped responding to everyone until a restart.
-- Everything above takes effect for existing warriors on the next server restart.
+- **More cave floors give ore.** All the dungeon cave floor tiles now count, along with a few mountain and dirt tiles that were missing.
+- **Dungeon floors give ore, not clay.** On some dungeon floors your pickaxe dug clay instead of ore. Those spots now give ore.
+- **The forest tile at the Occlo bank no longer gives ore.**
+- **Clay comes only from swamp.** Some grass and cave tiles used to give clay. They no longer do.
+- **The sand list matches real sand.** A few beach tiles that are sand were missing and now work; a few that aren't sand no longer do.
+- When a spot has more than one resource, ore is checked first, then clay, then sand.
 
 ---
 
-## Town Guards - Innocent Pets No Longer Caught Up
+## Fishing
 
 ### Player Impact
 
-- When a guard was called, every tamed creature the guard checked *after* a criminal's pet was also treated as belonging to that criminal and got a guard of its own. Only the criminal's own pets are targeted now.
+- **You can only fish in real water.** Fishing with a pole or a net checks for real water at the spot.
+- **The thin strip of water along the shoreline no longer counts as fishable.** You can still cast up to 6 tiles out from the shore into open water.
+- **Waterfalls, fountains, troughs, tubs, barrels and buckets are not fishing spots.**
+- **High-skill fishers no longer reel in nothing.** With more than 129 Fishing, about 1 cast in 7 at 150 skill landed no fish at all. Those casts now give a magic fish, the same as rolls of 100-129.
+- **A fished-out spot says "There's not enough fish here."** Before, a spot could also refuse you now and then even when it still had fish.
 
 ---
 
-## Areas - Guards, Safe Zones and Area Rules
+## Water for Pitchers and Bandages
 
 ### Player Impact
 
-- **Area rules cost the server far less to check.** Every time the game asks whether a spot is guarded, safe, no-PK, anti-magic or recall-blocked - which happens for every monster on every AI tick, every guard call, every region you walk into and every recall or gate - it used to re-read the area list and unpack two large stored tables. It now keeps those in memory and only refreshes when staff actually change something. One of the steadier background loads on the server is gone.
-- **Staff area changes apply reliably.** Two bugs could leave the server enforcing old area rules. A change to an area's boundaries or name in the configuration could be ignored forever, even across restarts. And a brief hiccup reading the area settings during a world save could mark an area as having no rules at all - Britain with no guards, for instance - until staff next saved the area editor. Both are fixed: the area list is rebuilt on every server start, and a failed read is never remembered.
-- **Calling the guards records the right caller.** When guards were called on a criminal, the record of who called them was found by looking the caller up by name among everyone online. Two characters with the same name could get the wrong account recorded, and a caller who logged out at that moment recorded nothing useful. It now records the caller directly.
-- Staff: the `.areas` editor only writes the areas you changed and no longer prints a line for every area to the server console on Save.
+- **More kinds of water work.** Waterfalls, fountains, troughs, tubs, barrels and buckets that are part of the map now fill pitchers and clean bandages, not only ones placed as items.
+- **Water inside a container doesn't count.** A trough or barrel has to be out in the world.
 
 ---
 
-## Champions - Gold You Can Actually Pick Up
+## Farming
 
 ### Player Impact
 
-- **Gold now lands where you can reach it.** A champion's gold rain used to drop a pile on nearly every tile in one corner of the area around its body - a bug skipped everything to the north and west - and many of those piles landed inside walls, under objects, on roofs or across water where nobody could pick them up. Now the gold falls as about 20 much bigger piles scattered over the whole area around the body, and only on spots you can walk to from the body and stand on. Champions also drop more: around 250,000 gold in total, up from about 180,000. No gold lands on the altar itself.
+- **Seeds only plant in real fertile dirt or farmland.** Fertile dirt placed as an item, or part of the map, still works.
+- **Cancelling the seed target now simply cancels.**
 
 ---
 
-## High Priest - Making Amends Costs At Least 1,000 Gold
+## Health, Mana and Stamina Regeneration
 
 ### Player Impact
 
-- If you have upset the High Priest, repairing the relationship costs your class level times 2,500 gold, never less than 1,000 and never more than 60,000, the same bounds his curse-removal price uses. Until now a bug meant a player with no class could buy forgiveness for a single coin, and asking him about your "relationship" told you so. Both now quote and charge the real price. Anyone with a class level pays exactly what they did before.
+- **Your health regeneration no longer gets stuck at 1 point a minute.** When poison or a temporary spell effect wore off, health regeneration could drop to 1 point a minute and stay there. About 1,400 characters were stuck like this. It now goes back to normal, and logging in fixes any character that is still stuck.
+- **Taking off an item no longer lowers your regeneration.** Items with health, mana or stamina regeneration were never adding it when worn, but taking one off still took it away, for good. That is fixed, and logging in puts mana and stamina regeneration back to normal too. Wearing such an item still doesn't change your regeneration.
+- **Creatures regenerate at their own rates.** Every creature has health, mana and stamina regeneration rates, but they were almost never applied. They are now:
+  - 126 creatures heal faster than normal, among them the Tainted Shrines, Gluttons, Chief Paroxysmus, Mounds of Maggots and Kappas.
+  - 68 creatures get mana back faster, among them balrons, golden dragons, fallen angels, the Dragon King and the Soul Whisperers.
+  - The five champion Spawns (of the Earth, Storm, Fire, Water and Dead) heal slower than normal.
+  - Pets keep their own creature's rates.
 
 ---
 
-## Tracking - One Window Instead Of Two Menus
+## Pets
 
 ### Player Impact
 
-- Using Tracking now opens a single window: categories down the left, the creatures in the chosen category down the right, with page buttons on both sides. You can switch between categories freely without using the skill again. Before, you got one category menu, then one creature menu, and had to start over to look at a different category.
-- Picking a creature works exactly as it did: you get its direction every few seconds until you lose it.
-- Tracking other players still works; "Players" is one of the categories.
-- The old menus showed a small picture next to each category and creature. The new window shows names only.
-- Behind the scenes the skill no longer throws away and re-reads the server's creature definitions every time it is used, which was a small but needless load on every use.
+- **Pets pay mana for their special spells.** A tamed creature with a special spell (the water dragon's mass spells, mass Gust of Air, Champfire, the summoning specials and others) now pays the mana of the normal spell it copies. Before, pets cast them for free, without end. Summoned creatures, such as the earth magic spirit elementals, still cast them for free.
+- **Tamed spellcasters wait between spells.** Wild casters wait 2 seconds between spells, but a tamed caster could cast on every step of its fight. Tamed casters now wait 2 seconds too.
+- **New command: `.pets`.** Lists every pet, summon or controlled creature of yours within 20 tiles with its health, mana and stamina, so you can see when a pet is running out of mana for its specials.
 
 ---
 
-## Houses - Old Runes Can No Longer Drop You Into Someone Else's House
+## Karma and Fame
 
 ### Player Impact
 
-- If you marked a rune on an upper floor of a house that was later demolished, and someone else then placed a house there, that rune could recall or gate you straight onto the floor of the new house even though you had no access to it. The house check looked for a house at the rune's height, found nothing that high, and let you through; the landing then put you on the floor below. Recall, gate, the Earth Portal and runebooks now check the house footprint regardless of height, so only the owner, co-owners and friends with permission can arrive inside.
-- A rune or runebook entry that points into a house you may not enter now crumbles (or is removed from the book) when you try to use it, the same way runes to forbidden areas already do.
-- Castle courtyards and static houses now count as "inside the house" for recalling, gating and marking. Owners and friends with the right permission are unaffected, and characters on the same account as a static house's owner can now travel in too (that was always meant to work and didn't).
-- Teleport can no longer land you inside a house footprint you have no access to, and monsters can no longer teleport in either.
-- If a recall destination is blocked you now get a message instead of silently staying put.
-- Fixed on the way: gating to a static house checked the wrong permission, and the Earth Portal could leave you stuck "casting" after a refused target.
+- **Each creature has a set karma and fame value.** What a kill is worth no longer comes from a formula based on the creature's stats, armour and weapons. Every creature now has its own value, in steps of 100, 750, 1,500, 3,000, 6,000, 11,000 and 15,000.
+- **Evil creatures give karma; neutral creatures give fame only.** Before, a typo made every creature count as evil, so killing a deer or a rabbit raised your karma. Neutral animals and creatures now give fame but no karma.
+- **Killing townsfolk or good creatures costs you.** Killing a townsperson, peasant, noble, castle guard and the like, or a good creature, takes 250 karma and 100 fame and gives nothing.
+- **How much you gain is unchanged.** You still gain more from creatures far above your own karma and fame and less as you catch up, and a kill shared by several players is split between them.
+- Only players gain karma and fame from kills: hired warriors and other creatures that join a fight no longer do.
 
 ---
 
-## Classes - Your Class Bonus Now Covers All Your Skills
+## Control Undead and Spell Bind
 
 ### Player Impact
 
-- **Every class skill now gets the class bonus.** A classed character is meant to gain faster, and to get a second chance on a failed skill check, on all eight of their class skills. Because of a long-standing bug, any skill that also belongs to another class was left out. Warriors only got it on Healing and Wrestling; Paladins only on Parry and Macefighting; Bladesingers, Mystic Archers and Rangers on half of theirs. Bards, Crafters, Mages and Thieves were unaffected. From this patch the bonus and the second chance apply to all eight skills of whatever class you are.
-- **Powerplayers get their bonus a level sooner, and it keeps growing.** Before, Powerplayers gained 1.1x faster at level 3, 1.2x at level 4 and 1.3x at level 5, and nothing at levels 1, 2 or 6. Now it is 1.1x at level 2, 1.2x at level 3, 1.3x at level 4, 1.4x at level 5 and 1.5x at level 6, on every skill. Powerplayers do not get the second-chance roll; that stays a specialist perk.
-- **Your class now shapes your stats.** Each class gains one or two stats a little faster and one or two a little slower, scaling with class level, from the skills you use. Warriors and Crafters: Strength up, Intelligence down. Mages: Intelligence up, Strength and Dexterity down. Bards: Dexterity and Intelligence up, Strength down. Bladesingers and Rangers: Dexterity up, Strength down. Mystic Archers: Dexterity and Intelligence up, Strength down. Thieves: Dexterity up, Strength and Intelligence down. Paladins: Intelligence up, Dexterity down. Powerplayers are neutral. Stat caps are unchanged and nothing already gained is touched.
-- **If you somehow qualify for two classes, you are treated as the one you are strongest in** for prices, bonuses and gear rules. This is rare; it needs two closely related classes and a very narrow build.
-- **Faster combat.** Every hit and every damaging spell used to pause while the game re-checked all your worn gear for class-illegal items. That check now only runs when your class is recalculated: at login, on the class commands, and on the ten-minute class recheck that already runs for everyone online. Expect combat to feel snappier.
+- **A freed undead no longer attacks in your name.** When Control Undead ran out, the creature stayed linked to you. Anyone it attacked saw "*Your Name* is attacking you!", and you could be flagged as the aggressor, or as a criminal against an innocent. Freed creatures are now fully wild again, and those already roaming the world are fixed when they next wake.
+- **Control ends on time, even across a server restart.** Before, a restart while a creature was under Control Undead or Spell Bind left it as your pet for good. Casting Control Undead again on your own creature had the same effect. The end time is now kept on the creature.
+- **Releasing a controlled or bound creature in town makes it vanish.** Before, it was confiscated like a pet, and the Animal Trainer gave it back as a real pet. The same happens if you order it to attack in a safe area. A pet you took from another player with Spell Bind goes back to its owner instead.
+- **When Spell Bind ends on someone's pet, it goes back to its owner.** Before, it went wild and the owner lost it.
+- **Pets of players who are offline are protected too.** Spell Bind now checks their owner's taming or magery as well, the same as for players who are online.
+- **These can no longer be taken:** a creature that already has a master (someone's pet, summon or animated dead), a creature already under Control Undead or Spell Bind, a Warrior for Hire, and champion spawn creatures.
+- When a spell takes a creature from a spawn, the spawn makes a new one, as before.
 
 ---
 
-## Staff Tools
+## Logging In - Too Many Accounts From One Connection
 
 ### Player Impact
 
-- Administrators have a new `.phadmin` window that can start a server-wide powerhour of a chosen type (always with the usual two-minute warning first), extend, shorten or end the one that is running, and change the day and time of the weekly powerhour. If staff change how long a running powerhour has left, the new end time is announced to everyone. These are all things that used to need a server restart or a code change, so expect server-wide powerhours to show up around events more often.
-- The `.resetph` staff command added in Patch 1.1.2 for untangling a stuck personal powerhour was never actually reachable in-game because of a missing configuration line. It works now. If you were ever told "we'll reset it" and nothing happened, that was why.
-- Developers have `.setwfhdamage`, which tunes how much damage Warriors for Hire deal to and take from ordinary monsters and from bosses. Everything is at 1.0 (no change) until staff decide otherwise.
-- Developers have `.maxwfh`, which brings a targeted Warrior for Hire's fighting skills to the 130 cap and raises its strength, intelligence and dexterity to its owner's (or to values staff give), then refills it to its new full hit points. It is meant for fixing a warrior that lost progress, not for handing out free veterans.
-- Seers and above have `.speedwalk`, which sets a run-speed modifier from 0 to 4 (no argument toggles it) and is restored every time they log in. It was written for this shard in April 2025 but never made it to live; this is ZH3.0's working version.
-- Developers have `.classbonusinfo`, which targets a character and lists their classes, primary class, stat multipliers and every skill that carries a class bonus. Use it to check the class changes above on live characters.
+- **Logging in no longer freezes for everyone.** You can have 2 accounts online from one connection. Before, a third one still got into the world and was then kicked. Each kick stopped the server letting anyone log in for about 2½ minutes. Game clients that reconnect on their own kept repeating it, and on November 8 almost nobody could log in for about three hours.
+- **The extra account is now refused at the login screen**, with the message "The IGR concurrency limit has been met". Nobody is kicked, and nobody else has to wait.
+- **The limit itself is unchanged:** 2 accounts at once per connection. Staff and accounts that staff have given an extra login are not limited. Logging the same account back in after a disconnect still works.
+- Once an account passes the login screen, it keeps its place for up to 2 minutes while you choose a character. If you cancel there, your other accounts on the same connection can be refused for up to 2 minutes.
+- Login error messages now give the real reason. Before, every refusal said "Incorrect name/password".
+
+---
+
+## Areas
+
+### Player Impact
+
+- **Wrong's third level now follows the same rules as the rest of Wrong.** A mistake in its map area meant level 3 was never recognised, so you could recall into it and mark runes there. Like levels 1, 2 and 4, you can no longer recall to level 3 or mark a rune there.
+
+---
+
+## Escrow - Packages No Longer Lost on a Restart
+
+### Player Impact
+
+- **Escrow packages survive server restarts.** Items put in escrow when a house was demolished, a player vendor was dismissed or a Warrior for Hire's corpse decayed could not be found after the next server restart. Claiming them said "That escrow package was not found." and the entry disappeared from your list.
+- **Packages still in storage are being put back.** Staff are re-linking every package that is still there, so it shows up in `.houseescrow`, `.escrow` or at the High Priest again. If an entry vanished from your list after that message, check again after this patch.
+- **Some packages could not be saved.** When two packages had the same kind of house (for example two Small Towers), only one survived the restart. Staff have the list; page staff if you lost a package this way.
+
+---
+
+## Player Vendors in Cities
+
+### Player Impact
+
+- **Vendors in a city now pay the city wage.** Patch 1.1.5 meant vendors standing in a city to pay a higher wage (50,000 gold a month instead of 10,000), but a mistake meant every vendor kept paying the normal wage. City vendors now pay the city wage, about 1,666 gold a day. Make sure your city vendors have enough gold.
+- **Champion relics can't be used in a city.** This 1.1.5 rule never worked for the same reason; it does now.
+
+---
+
+## Warriors for Hire
+
+### Player Impact
+
+- **New command: `.wherewarrior`.** Shows where your warrior is: its coordinates and land. When it is in the same land as you, it also says how far away it is, and in Felucca or Trammel its sextant position.
+- **"<name> drop" works.** Telling your warrior to drop everything did nothing; it now drops its pack at its feet.
+- **A warrior deed works in every land.** Using a Warrior for Hire deed outside Felucca put the warrior in Felucca at your coordinates; it now appears next to you.
+
+---
+
+## Other Fixes
+
+### Player Impact
+
+- **No more "your uniform is gone, page staff!" for everyone.** When one player's entwined guild uniform went missing, that message went to every player online, again each time they died. Only that player sees it now, once.
+- **Vortex Minions** no longer stop working after chasing players at the edge of their sight. They now notice players at 19 tiles instead of 24.
+- **Earthquake outside Felucca** hits the creatures around you. It used to look for them at the same coordinates in Felucca.
+- **Guild applicants list fixed.** From the second page of Manage Guild Applicants on, accepting, removing or banning an applicant acted on the next applicant in the list. Each applicant's buttons now act on that applicant.
+- **Elemental weapons no longer drop you out of war mode.** Killing a creature in a No-PK area (Ocllo, Scourge Outlands, Randorin and others) with the Bow of the Air Element, the War Fork of the Water Element, or another weapon whose elemental damage lands the killing blow took you out of war mode. You now stay in war mode. Damage is unchanged.
+- **A poisoned weapon no longer loses a swing when its poison runs out.** The hit after the last poison charge did no damage at all. That hit now lands normally, and the poison comes off the weapon as soon as the last charge is used.
+- **Knives repair every bow.** Composite bows, repeating crossbows and yumis, magic ones included, can now be repaired with a knife and logs like other bows. Before, the knife did nothing on them.
+- **Repairs always use at least one piece of material.** A small repair with high-quality logs, ingots or hides used to cost nothing. It now uses one piece.
 
 ---
 
 ## Summary
 
-- Server-wide powerhours survive restarts properly and always end on time, instead of occasionally staying switched on for up to a week.
-- The bonus second powerhour is now 50% likely after a half-resources week and 10% after the others, as originally intended; the long-run number of bonus hours is unchanged.
-- `.ph` shows time remaining on an active server-wide powerhour and warns when one is about to start.
-- `.setph` no longer locks you out if you press OK without choosing, a reset no longer ends your next powerhour early, and the Sunday countdown is correct.
-- Staff can start, adjust, end and reschedule server-wide powerhours with `.phadmin`; `.resetph` now actually works.
-- Warrior for Hire: ten revivals in total, by heart or by the High Priest's memory (10,000 gold), then gone for good; the heart reaches your bank box when you're offline; the priest returns a dead or released warrior's gear (20,000 gold); a "status" window, skills that grow toward yours, hit points that rise with Strength buffs, "stop" that ends guarding, every bow recognised, no mounts, and a vanity item that resets the death count.
-- Calling the guards no longer also targets innocent pets scanned after a criminal's pet.
-- Area rule checks (guards, safe zones, no-PK, anti-magic, recall blocks) no longer re-read the config on every check; staff area edits apply reliably after a restart; guard calls record the right caller.
-- A champion's gold rain now falls as about 20 piles over the whole area around the body, only where you can walk to and pick it up, and the total rises from about 180,000 to 250,000 gold.
-- Repairing your relationship with the High Priest now costs at least 1,000 gold; a classless player could previously do it for one coin.
-- Tracking opens one window with categories and creatures side by side and page buttons, instead of two successive menus. Player tracking is kept; the little icons are gone.
-- Staff: `.speedwalk` (Seer and above) sets a run-speed modifier that is kept across logins.
-- Runes marked in a demolished house can no longer drop you into the house that replaced it; refused runes crumble; courtyards and static houses now count as inside the house.
-- Class bonuses now apply to all eight of your class skills (Warriors and Paladins had them on only two); Powerplayers get their skill-gain bonus from level 2, up to 1.5x at level 6; each class now grows some stats faster and others slower; combat no longer re-checks your gear on every hit.
+- Every gathering skill (lumberjacking, kindling, mining, clay, sand, fishing, nets, pitchers, bandages, seeds) checks what is really at the spot instead of trusting the client, and reads the right map outside Britannia.
+- Wood: palms, yews, some leaves and the Tuscany pine added; grasses, ferns, flowers and other plants removed; yucca stays out; planted and decoration trees still give wood.
+- Mining: more cave floors give ore; dungeon floors give ore instead of clay; the Occlo bank forest tile gives nothing; clay only from swamp; sand list corrected.
+- Fishing: only real fishable water; shoreline strips, waterfalls, fountains and troughs are out; casts above 129 skill no longer come up empty.
+- Pitchers and bandages accept waterfalls, fountains, troughs, tubs, barrels and buckets on the map.
+- Seeds plant only in real fertile dirt or farmland.
+- Health regeneration no longer gets stuck at 1 a minute, and taking off items no longer lowers regeneration; logging in repairs both.
+- Creatures regenerate health and mana at their own rates.
+- Pets pay mana for special spells, and tamed casters wait 2 seconds between spells.
+- Every creature has a set karma and fame value: evil gives karma, neutral gives fame only, townsfolk and good creatures cost 250 karma and 100 fame.
+- Control Undead and Spell Bind: freed creatures no longer attack in your name, control ends on time even after a restart, no more permanent pets from town releases, stolen pets go back to their owner, and champion spawns can't be taken.
+- A third account from one connection is refused at the login screen instead of being kicked from the world, which froze logins for everyone for about 2½ minutes each time.
+- Wrong level 3 now blocks recalling in and marking runes, like the other levels of Wrong.
+- Escrow packages (house demolish, player vendor, Warrior for Hire) survive restarts again, and packages still in storage are being put back.
+- Vendors in a city pay the city wage, and champion relics can't be used in a city.
+- `.pets` shows your pets' health, mana and stamina; `.wherewarrior` shows where your Warrior for Hire is; "drop" works; a deed used outside Felucca puts the warrior next to you.
+- The missing guild uniform message no longer goes to everyone; Vortex Minions no longer freeze; Earthquake works outside Felucca.
+- Elemental weapons no longer drop you out of war mode on a kill in a No-PK area; a poisoned weapon no longer loses the swing after its last charge.
+- Knives repair composite bows, repeating crossbows and yumis; every repair uses at least one piece of material.
 
 Thanks for playing Zuluhotel Omega 2.5.

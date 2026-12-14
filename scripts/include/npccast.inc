@@ -18,7 +18,17 @@ include "include/smarttamedaoe";
 // var spells := GetConfigStringArray( npccfg[me.npctemplate], "spell" );
 // var saywords := npccfg[me.npctemplate].saywords;
 
+// New spell names here or in GetSpellID() also go in include/npcspellnames.inc (newmobedit's spell list)
 function castspell( caster, cast_on, spellname )
+
+	// The special spells below cost no mana for a wild boss. A tamed pet pays the mana of the
+	// spell each one copies, so it can't cast them without end.
+	var special_mana_spellid := NpcSpecialSpellManaID( spellname );
+	if( special_mana_spellid and PaysForSpecialSpells( caster ) )
+		if( !ConsumeMana( caster, special_mana_spellid ) )
+			return 0;
+		endif
+	endif
 
 	case (spellname)
 	"summondrag":
@@ -82,6 +92,53 @@ function castspell( caster, cast_on, spellname )
 		start_script( GetScript( spellid ), parms );
 	endcase
 endfunction
+
+// The spell whose mana a special spell costs a pet (see castspell). 0 = not a special.
+function NpcSpecialSpellManaID( spellname )
+
+	case( spellname )
+		"massvatten":			return SPELLID_SORCERERS_BANE;
+		"massgust":				return SPELLID_GUST_OF_AIR;
+		"masswyvern":			return SPELLID_WYVERN_STRIKE;
+		"masskill":				return SPELLID_KILL;
+		"masscalllightning":	return SPELLID_CALL_LIGHTNING;
+		"massicestrike":		return SPELLID_ICE_STRIKE;
+		"massshiftingearth":	return SPELLID_SHIFTING_EARTH;
+		"massholybolt":			return SPELLID_HOLY_BOLT;
+		"masseld":				return SPELLID_METEOR_SWARM;
+		"champfire":			return SPELLID_METEOR_SWARM;
+		"summondrag":			return SPELLID_SUMMON_DAEMON;
+		"summonskel":			return SPELLID_SUMMON_DAEMON;
+		"summonskelarmy":		return SPELLID_SUMMON_DAEMON;
+		"gluttons":				return SPELLID_SUMMON_DAEMON;
+		"superspider":			return SPELLID_SUMMON_DAEMON;
+		"summonsshiftingearth":	return SPELLID_SHIFTING_EARTH;
+		"summonsgustofair":		return SPELLID_GUST_OF_AIR;
+		"summonsrisingfire":	return SPELLID_RISING_FIRE;
+		"summonsicestrike":		return SPELLID_ICE_STRIKE;
+		"summonsspectretouch":	return SPELLID_SPECTER_TOUCH;
+	endcase
+
+	return 0;
+
+endfunction
+
+
+// A pet pays for special spells; a summoned creature (earth magic spirit elementals,
+// summon spells) and a wild NPC don't.
+function PaysForSpecialSpells( caster )
+
+	if( !caster.master and !GetObjProperty( caster, "master" ) )
+		return 0;
+	endif
+	if( GetObjProperty( caster, "summoned" ) or GetObjProperty( caster, "EBSummons" ) )
+		return 0;
+	endif
+
+	return 1;
+
+endfunction
+
 
 function Massvatten(me)
 	var players := ListMobilesNearLocation( me.x , me.y , me.z , 20 , me.realm );
@@ -534,7 +591,7 @@ Function GetSpellID(spellname)
 	"songofair"     : spellid := 192;
 	"songoffire"    : spellid := 193;
 	"songofwater"   : spellid := 194;
-	"songofbeckon"  : spellid := 195;
+	// songofbeckon (195) is players only - an npc's fairies were uncapped and spawned in britannia
 	"songoffright"  : spellid := 196;
 	"songofsalvation" : spellid := 197;
 	endcase
@@ -545,7 +602,7 @@ endfunction
 
 function PrepareToCast(caster, cast_on, spellid)
 
-	var npccfg := readconfigfile("npcdesc");
+	var npccfg := readconfigfile("::npcdesc");
 	// var me := Self();
 	// var spells := GetConfigStringArray( npccfg[me.npctemplate], "spell" );
 	var saywords := npccfg[caster.npctemplate].saywords;
@@ -587,16 +644,53 @@ endfunction
 
 function cast_offensive_spell(caster, cast_on)
 
-	var npccfg := readconfigfile("npcdesc");
-	var spells := GetConfigStringArray( npccfg[caster.npctemplate], "spell" );
+	// Per npc spell list set with newmobedit replaces the template's spell lines (an empty one means no spells)
+	var spells := GetObjProperty( caster, "CustomSpells" );
+	if( spells == error )
+		var npccfg := readconfigfile("::npcdesc");
+		spells := GetConfigStringArray( npccfg[caster.npctemplate], "spell" );
+	endif
 
-	var thespell := spells[Random( len(spells) +1 )];
+	if( !len(spells) )
+		return 0;
+	endif
 
-	if( thespell == "gheal" )
+	// Random(n) is 0..n-1, so +1 for the 1-based array (Random(len+1) could pick the empty spells[0])
+	var thespell := spells[Random( len(spells) ) + 1];
+
+	if( IsNpcSelfSpell( thespell ) )
 		CastSpell(caster, caster, thespell);
 	else
 		CastSpell(caster, cast_on, thespell);
 	endif
+
+endfunction
+
+// Helpful spells land on whoever they're cast at, so a mob casts these on itself instead of its opponent
+function IsNpcSelfSpell( spellname )
+
+	case( spellname )
+		"heal":
+		"gheal":
+		"cure":
+		"archcure":
+		"agility":
+		"cunning":
+		"strength":
+		"bless":
+		"protection":
+		"archprot":
+		"nightsight":
+		"reflect":
+		"invisibility":
+		"owlsight":
+		"earthblessing":
+		"naturestouch":
+		"antidote":
+			return 1;
+	endcase
+
+	return 0;
 
 endfunction
 

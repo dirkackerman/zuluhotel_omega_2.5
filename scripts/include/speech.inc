@@ -1,7 +1,7 @@
 use npc;
 use cfgfile;
 
-var speech_cfg := ReadConfigFile("speechgroup");
+var speech_cfg := ReadConfigFile("::speechgroup");
 
 
 function process_text(inspeech, mood, templatename)
@@ -26,7 +26,8 @@ foreach word in words
 		endif
 endforeach
 
-if (!retval)
+// elem is an error when the template (or its word group) has no speech.cfg entry.
+if (!retval and elem)
         retval := GetConfigString(elem, "default" );
 endif
 

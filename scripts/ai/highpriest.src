@@ -293,9 +293,11 @@ while (1)
 								SetObjProperty(newwfh, "master", player.serial);
 								sleep(2);
 								SetObjProperty(newwfh, "master", player.serial);
-								SetBaseStrength(newwfh, Cint(wfhbackup["Str"]));
-								SetBaseIntelligence(newwfh, Cint(wfhbackup["Int"]));
-								SetBaseDexterity(newwfh, Cint(wfhbackup["Dex"]));
+								// The same stat loss as a heart revival (ZH3.0 3.1.4); it used to restore full stats.
+								var wfhresnum := Cint(wfhbackup["resnum"]);
+								SetBaseStrength(newwfh, Max(Cint(wfhbackup["Str"]) - wfhresnum, 10));
+								SetBaseIntelligence(newwfh, Max(Cint(wfhbackup["Int"]) - wfhresnum, 10));
+								SetBaseDexterity(newwfh, Max(Cint(wfhbackup["Dex"]) - wfhresnum, 10));
 								ResetWfhVitalsAndFill(newwfh);
 								newwfh.name := wfhbackup["Name"];
 								var wfhsex := Cint(wfhbackup["Sex"]);
@@ -329,7 +331,7 @@ while (1)
 					var player := event.source;
 					TurnToward(player);
 					var giveuphm := GetObjProperty(player, "henchman");
-					var giveupwfh := SystemFindObjectBySerial(giveuphm);
+					var giveupwfh := SystemFindObjectBySerial(CInt(giveuphm));
 					if (giveupwfh)
 						if (!YesNo(player, "Your companion still lives - to give them up now means their death, and nothing will remain of them. Art thou certain?", "Yes", "No", WFH_PROMPT_TIMEOUT))
 							Say("As thou wishest.");
@@ -423,9 +425,14 @@ while (1)
 					wdex := Max(Cint(GetObjProperty(heart,"Dex")) - resnum, 10);
 					wname := GetObjProperty(heart,"Name");
 					hm := GetObjProperty(event.source,"henchman");
-					hme := SystemFindObjectBySerial(hm);
+					hme := SystemFindObjectBySerial(CInt(hm));
 					var hhme := GetObjProperty(heart,"master");
-					if (hme and (hhme != hme))
+					if (CInt(hhme) != event.source.serial)
+						// Only the warrior's own master may bring a heart; one handed in by anyone
+						// else is destroyed (ZH3.0 3.1.4; it used to be judged against the giver).
+						DestroyItem(heart);
+						Say("This heart is bound to another soul. It crumbles to dust.");
+					elseif (hme and (hhme != hme))
 						SendSysMessage(event.source,"You already have a henchman");
 						MoveItemToContainer(heart, event.source.backpack);
 					elseif (resnum > WFH_MAX_DEATHS or !IsCurrentWfhHeart(heart, event.source))
